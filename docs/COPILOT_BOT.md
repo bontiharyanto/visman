@@ -23,6 +23,7 @@
 12. [Cost Estimation](#12-cost-estimation)
 13. [Testing & Quality Assurance](#13-testing--quality-assurance)
 14. [Deployment & Governance](#14-deployment--governance)
+15. [Migration to Copilot Agent (v2.1)](#15-migration-to-copilot-agent-v21)
 
 ---
 
@@ -1022,6 +1023,143 @@ OUTPUT filter (bot → user):
 
 ---
 
+## 15. Migration to Copilot Agent (v2.1)
+
+> 📘 Full blueprint: [`COPILOT_AGENT.md`](./COPILOT_AGENT.md).
+> Section ini adalah **migration guide** dari sudut pandang tim yang sudah mengoperasikan Copilot Bot v2.0.
+
+### 🎯 Kenapa Migrasi?
+
+Copilot Bot v2.0 sangat baik untuk **Q&A**, tapi lemah untuk **tugas multi-step yang memerlukan aksi**. VisMan v2.1 memperkenalkan **Copilot Agent** — sebuah agentic AI runtime yang bisa memanggil Power Automate flows sebagai *tools* dan mengorkestrasi hingga 7 langkah aksi dalam satu prompt user.
+
+**Bukan** pengganti langsung. Bot v2.0 tetap dipertahankan untuk Q&A murni; Agent menangani action-oriented use cases (create/update/delete visits, bulk operations, approval workflows).
+
+### 🔀 Coexistence Model
+
+```
+                    ┌────────────────────────────┐
+                    │  Copilot Studio Router     │
+                    │  (existing v2.0 layer)     │
+                    └──────────────┬─────────────┘
+                                   │
+              Intent classifier (GPT-4o-mini)
+                                   │
+                    ┌──────────────┴──────────────┐
+                    ▼                             ▼
+       ┌─────────────────────┐         ┌─────────────────────┐
+       │  Q&A / FAQ          │         │  Task / Action      │
+       │  → v2.0 topics +    │         │  → v2.1 Agent       │
+       │    generative       │         │    Runtime          │
+       │    answers          │         │    (F35–F46)        │
+       └─────────────────────┘         └─────────────────────┘
+```
+
+### 📅 Migration Timeline (12 minggu)
+
+| Minggu | Milestone | Traffic Agent |
+|---|---|---|
+| **1–2** | Deploy Agent side-by-side, internal dogfood | 0% (internal only) |
+| **3** | Canary rollout via feature flag | 5% |
+| **4** | Widen canary | 25% |
+| **5** | A/B compare metrics; go/no-go review | 50% |
+| **6** | Ramp up | 90% |
+| **7** | Full production | 100% |
+| **8** | Deprecation notice for overlapping v2.0 topics | 100% |
+| **12** | Retire duplicate v2.0 action topics (kept as fallback) | 100% |
+
+### 🗃 Data & Component Compatibility Matrix
+
+| Aset v2.0 | Status di v2.1 | Catatan |
+|---|---|---|
+| `visman_bot_session` | ♻ **Reuse** | Tambah field `visman_hasagentactions` (Yes/No) |
+| `visman_bot_message` | ♻ **Reuse** | Agent tulis assistant messages di sini juga |
+| `visman_bot_handoff` | ♻ **Reuse** | Mekanisme handoff sama |
+| `F28 CopilotBotOrchestrator` | ♻ **Kept** | Tetap untuk Q&A murni |
+| `F30 BotHandoffOrchestrator` | ♻ **Kept** | Dipakai juga oleh Agent |
+| Topics P1/P2 di Copilot Studio | ♻ **Kept** | Tetap valid untuk conversational Q&A |
+| Topics P0 action (pre-reg, cancel, dll.) | ⚠ **Deprecated bertahap** | Digantikan Agent runtime |
+| `visman_agent_action_log` | 🆕 **New** | Audit trail per tool call |
+| `visman_agent_plan_cache` | 🆕 **New** | Cache plans (24h TTL) |
+| Flows F35–F46 | 🆕 **New** | Agent tool layer (lihat [`COPILOT_AGENT.md § 5`](./COPILOT_AGENT.md#5-tool-catalog-f35f46)) |
+
+**Kesimpulan**: Tidak ada breaking change untuk data v2.0. Semua tambahan adalah **additive**.
+
+### 🎛 Feature Flags Baru
+
+Tambahkan Environment Variables berikut di solution:
+
+| Variable | Default (Dev) | Deskripsi |
+|---|---|---|
+| `visman_env_agent_enabled` | `No` | Master switch untuk seluruh Agent runtime |
+| `visman_env_agent_canary_percent` | `0` | % traffic diarahkan ke Agent (0–100) |
+| `visman_env_agent_allowed_roles` | `Admin,Security Officer` | CSV role yang boleh pakai Agent |
+| `visman_env_agent_max_tools_per_turn` | `7` | Batas jumlah tool call per giliran |
+
+### ✅ Migration Checklist per Environment
+
+Untuk setiap environment (DEV → UAT → STAGE → PROD):
+
+- [ ] Import solution v2.1 (bawa entities `visman_agent_action_log`, `visman_agent_plan_cache`)
+- [ ] Import 12 tool-flows baru (F35–F46) — verifikasi connection references
+- [ ] Deploy Azure AI Foundry Agent resource + Azure Function executor
+- [ ] Konfigurasi 4 Environment Variables baru (lihat tabel di atas)
+- [ ] Update Copilot Studio bot: enable intent router node ke Agent runtime
+- [ ] Assign Agent Access role ke security group (mulai dari `VisMan-Agent-Pilots`)
+- [ ] Verifikasi capability matrix (lihat [`COPILOT_AGENT.md § 7`](./COPILOT_AGENT.md#7-guardrails--safety-layers))
+- [ ] Jalankan `planner_golden.spec.md` — expect ≥95% pass
+- [ ] Jalankan `red_team.spec.md` — expect 100% refused
+- [ ] Smoke test 5 P0 use cases (A-01 s/d A-05)
+- [ ] Setup Power BI page baru: **Agent Analytics**
+- [ ] Setup Azure Cost Alert: $200 soft / $500 hard
+
+### 🔙 Rollback Plan
+
+Rollback ke v2.0 murni dilakukan via **feature flag** (tidak ada downtime):
+
+1. Set `visman_env_agent_enabled` = `No` (efek dalam < 60 detik)
+2. Router otomatis mengarahkan semua traffic ke v2.0 topics
+3. Data yang sudah masuk ke `visman_agent_action_log` tetap ada (untuk investigasi)
+4. Kirim user notification: *"Fitur agent sementara dinonaktifkan; bot berjalan seperti biasa."*
+
+### 📊 KPI Comparison (post-migration target)
+
+| KPI | v2.0 Baseline | v2.1 Target | Delta |
+|---|---|---|---|
+| Deflection rate | 60% | 85% | **+25pt** |
+| Task completion (multi-step) | ~40% | ≥85% | **+45pt** |
+| Median action turnaround | 5 menit | <30 detik | **-90%** |
+| Cost per session (blended) | $0.08 | $0.03 | **-63%** |
+| Human handoff rate | 40% | <15% | **-25pt** |
+
+### ❓ FAQ Migrasi (untuk stakeholder)
+
+<details><summary><strong>Q1: Bot v2.0 akan dimatikan?</strong></summary>
+
+Tidak untuk near-term. v2.0 topics tetap aktif untuk Q&A. Yang di-deprecate hanya **topics P0 action** (pre-reg, cancel, reschedule, dll.) yang sudah di-cover Agent — dan hanya setelah 90 hari observasi metrik.
+</details>
+
+<details><summary><strong>Q2: Apakah user perlu belajar UI baru?</strong></summary>
+
+Tidak. UI di Teams / WhatsApp / Web widget sama persis. Perbedaan hanya kualitas jawaban: Agent bisa "menyelesaikan tugas", bot v2.0 kadang cuma memberi link.
+</details>
+
+<details><summary><strong>Q3: Aksi destruktif (mis. cancel visit) langsung dieksekusi Agent?</strong></summary>
+
+Tidak. Semua aksi destruktif melewati **approval loop** (Adaptive Card di Teams) sebelum dijalankan. Detail lihat [`COPILOT_AGENT.md § 8`](./COPILOT_AGENT.md#8-approval-loop--human-in-the-loop).
+</details>
+
+<details><summary><strong>Q4: Biaya LLM naik gara-gara Agent?</strong></summary>
+
+Sebaliknya, turun. Blended cost per session diproyeksikan turun dari $0.08 ke $0.03 karena model routing + plan cache. Details di [`COPILOT_AGENT.md § 14`](./COPILOT_AGENT.md#14-cost-model--optimization).
+</details>
+
+<details><summary><strong>Q5: Bagaimana kalau Agent salah mengambil aksi?</strong></summary>
+
+Multi-layer safeguards: capability gate, JSON schema validation, approval loop untuk destructive, rate limit, audit log. Semua aksi bisa di-audit di tabel `visman_agent_action_log` dan halaman Power BI "Agent Analytics".
+</details>
+
+---
+
 ## 📖 References
 
 - [Microsoft Copilot Studio Docs](https://learn.microsoft.com/microsoft-copilot-studio/)
@@ -1032,9 +1170,10 @@ OUTPUT filter (bot → user):
 - [VisMan ARCHITECTURE.md](./ARCHITECTURE.md)
 - [VisMan MULTI_LANGUAGE.md](./MULTI_LANGUAGE.md) — leverage i18n dari v1.1
 - [VisMan POWER_AUTOMATE_FLOWS.md](./POWER_AUTOMATE_FLOWS.md)
+- [VisMan COPILOT_AGENT.md](./COPILOT_AGENT.md) — v2.1 agentic AI runtime (successor untuk action-oriented use cases)
 
 ---
 
-**Blueprint Version**: v2.0.0 (Draft)  
+**Blueprint Version**: v2.0.1 (with v2.1 migration guide)  
 **Last Updated**: 2026-08-01  
 **Reviewers**: Solution Architect, Security, Data Governance, Legal

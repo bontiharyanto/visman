@@ -1,6 +1,6 @@
 # VisMan Cloud Flows — Development Package
 
-Folder ini berisi **JSON definitions** untuk 34 cloud flows (F01-F34) sebagai sumber code Git-friendly.
+Folder ini berisi **JSON definitions** untuk 46 cloud flows (F01-F46) sebagai sumber code Git-friendly. F01-F34 = v1.x + v2.0 (existing), F35-F46 = v2.1 Agent tool-flows (planned — lihat [`docs/COPILOT_AGENT.md`](../../../docs/COPILOT_AGENT.md)).
 
 ## 📋 Flow Catalog
 
@@ -69,6 +69,31 @@ Folder ini berisi **JSON definitions** untuk 34 cloud flows (F01-F34) sebagai su
 | F33 | BotFeedbackHandler | HTTP from Bot | 📝 Skeleton |
 | F34 | BotProactiveNotify | Called from F01, F05 | 📝 Skeleton |
 
+### v2.1 Agent Tool-Flows
+
+> 🚧 **Planned** — Epic 1 (Copilot Agent) di [`docs/ROADMAP_v2.1.md`](../../../docs/ROADMAP_v2.1.md#epic-1-agentic-ai-assistant-copilot-agent----flagship). Blueprint lengkap di [`docs/COPILOT_AGENT.md`](../../../docs/COPILOT_AGENT.md).
+>
+> Semua flow di kelompok ini adalah **tools** yang dipanggil Copilot Agent runtime (bukan bot topics). Naming convention: `Agent*`. Setiap flow wajib panggil `F46 AgentLogAction` sebagai step terakhir.
+
+| ID | Nama | Kategori | Destruktif? | Requires Approval | Trigger | Status |
+|----|------|---------|:---:|:---:|---------|--------|
+| F35 | AgentCreateVisit | Write | ✅ | Optional (per policy) | HTTP | 🚧 Planned (v2.1) |
+| F36 | AgentUpdateVisit | Write | ✅ | ✅ Always | HTTP | 🚧 Planned (v2.1) |
+| F37 | AgentCancelVisit | Write | ✅ | ✅ Always | HTTP | 🚧 Planned (v2.1) |
+| F38 | AgentSearchOrCreateVisitor | Write (idempotent) | ⚠ | Optional | HTTP | 🚧 Planned (v2.1) |
+| F39 | AgentBlacklistVisitor | Write | ✅ | ✅ Always (critical) | HTTP | 🚧 Planned (v2.1) |
+| F40 | AgentEmergencyBroadcast | Write | ✅ | ✅ Always (critical) | HTTP | 🚧 Planned (v2.1) |
+| F41 | AgentLookupHost | Read | ❌ | No | HTTP | 🚧 Planned (v2.1) |
+| F42 | AgentSendInvitation | Write (side-effect: email) | ✅ | Optional | HTTP | 🚧 Planned (v2.1) |
+| F43 | AgentBulkPreRegister | Write (bulk) | ✅ | ✅ if >5 rows | HTTP | 🚧 Planned (v2.1) |
+| F44 | AgentCheckAvailability | Read | ❌ | No | HTTP | 🚧 Planned (v2.1) |
+| F45 | AgentApprovePreRegistration | Write | ✅ | Optional (batch >3) | HTTP | 🚧 Planned (v2.1) |
+| F46 | AgentLogAction | Write (audit only) | ❌ | No | HTTP | 🚧 Planned (v2.1) |
+
+**Related new entities** (v2.1):
+- `visman_agent_action_log` — audit trail per tool call
+- `visman_agent_plan_cache` — planner output cache (24h TTL)
+
 ## 🛠 How to Use These Files
 
 ### Import via `pac` CLI
@@ -127,6 +152,7 @@ Lihat blueprint document untuk logic bisnis lengkap:
 - v1.2 badge → [`../../../docs/AUTO_BADGE_PRINTING.md`](../../../docs/AUTO_BADGE_PRINTING.md)
 - v1.2 anomaly → [`../../../docs/ML_ANOMALY_DETECTION.md`](../../../docs/ML_ANOMALY_DETECTION.md)
 - v2.0 bot → [`../../../docs/COPILOT_BOT.md`](../../../docs/COPILOT_BOT.md)
+- v2.1 agent → [`../../../docs/COPILOT_AGENT.md`](../../../docs/COPILOT_AGENT.md)
 
 ## ⚠️ Notes
 
