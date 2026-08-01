@@ -156,6 +156,7 @@ visman/
 │   ├── CANVAS_APP_REGISTRATION.md    # Blueprint Canvas App: Registration + Active Visitors
 │   ├── POWER_AUTOMATE_FLOWS.md       # Blueprint 7 Cloud Flows (notifikasi, QR, approval, dll)
 │   ├── CANVAS_APP_CHECKIN_KIOSK.md   # Blueprint Kiosk App: self check-in/out via QR scan
+│   ├── POWER_BI_DASHBOARD.md         # Blueprint Dashboard Power BI: 7 pages + DAX + RLS
 │   ├── ARCHITECTURE.md               # (planned) Arsitektur teknis mendalam
 │   ├── USER_GUIDE.md                 # (planned) Panduan penggunaan
 │   ├── ADMIN_GUIDE.md                # (planned) Panduan administrator
@@ -224,8 +225,8 @@ Sebelum melakukan setup VisMan, pastikan Anda memiliki:
 | **v0.1** | Setup repositori, README, Database Schema | ✅ Selesai |
 | **v0.2** | Canvas App: Form registrasi + list visitor aktif — lihat [`docs/CANVAS_APP_REGISTRATION.md`](./docs/CANVAS_APP_REGISTRATION.md) | ✅ Selesai |
 | **v0.3** | Power Automate: 7 flow (Notifikasi Host, Generate QR, VIP Approval, Auto Check-out, dll) — lihat [`docs/POWER_AUTOMATE_FLOWS.md`](./docs/POWER_AUTOMATE_FLOWS.md) | ✅ Selesai |
-| **v0.4** | Kiosk App: self check-in/out via QR scanner — lihat [`docs/CANVAS_APP_CHECKIN_KIOSK.md`](./docs/CANVAS_APP_CHECKIN_KIOSK.md) | 🟢 Dalam Pengerjaan |
-| **v0.5** | Dashboard Power BI | ⚪ Direncanakan |
+| **v0.4** | Kiosk App: self check-in/out via QR scanner — lihat [`docs/CANVAS_APP_CHECKIN_KIOSK.md`](./docs/CANVAS_APP_CHECKIN_KIOSK.md) | ✅ Selesai |
+| **v0.5** | Dashboard Power BI (7 pages, data model, DAX, RLS) — lihat [`docs/POWER_BI_DASHBOARD.md`](./docs/POWER_BI_DASHBOARD.md) | 🟢 Dalam Pengerjaan |
 | **v1.0** | Rilis stabil + dokumentasi lengkap + solution `.zip` | ⚪ Direncanakan |
 | **v1.1** | Blacklist Management, Multi-language, Pre-registration link publik | ⚪ Direncanakan |
 
