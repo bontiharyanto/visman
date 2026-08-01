@@ -244,6 +244,7 @@ Sebelum melakukan setup VisMan, pastikan Anda memiliki:
 | **v1.1** | [Blacklist Management](./docs/BLACKLIST_MANAGEMENT.md) ✅, [Multi-language (ID/EN/ZH/JA/AR)](./docs/MULTI_LANGUAGE.md) ✅, [Pre-registration Portal via Power Pages](./docs/POWER_PAGES_PORTAL.md) ✅ | ✅ Selesai |
 | **v1.2** | [Face Recognition (Azure Face API)](./docs/FACE_RECOGNITION.md) ✅, [Auto-badge Printing (Universal Print)](./docs/AUTO_BADGE_PRINTING.md) ✅, [ML Anomaly Detection (Hybrid)](./docs/ML_ANOMALY_DETECTION.md) ✅ | ✅ Selesai |
 | **v2.0** | [Copilot Studio Bot (Azure OpenAI + Teams + WhatsApp)](./docs/COPILOT_BOT.md) ✅, [Voice Command Kiosk (Azure Speech + wake word)](./docs/VOICE_COMMAND.md) ✅, [Native Mobile App (React Native)](./docs/NATIVE_MOBILE_APP.md) ✅ | ✅ Selesai |
+| **v2.1** | Agentic AI Assistant, Predictive Analytics (ML), Multi-Building & Multi-Tenant, Integration Marketplace (ServiceNow/Slack/Zoom), Zero Trust Access, Compliance Automation — lihat [`docs/ROADMAP_v2.1.md`](./docs/ROADMAP_v2.1.md) | 📅 Planned Q2 2026 |
 
 ---
 
