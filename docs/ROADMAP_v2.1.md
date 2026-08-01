@@ -27,7 +27,11 @@ v2.1 fokus pada **automation intelligence** dan **predictive operations**. Setel
 
 ## 🌟 v2.1 Features (11 Epics)
 
-### Epic 1: **Agentic AI Assistant (Copilot Agent)** — 🎯 Flagship
+### Epic 1: **Agentic AI Assistant (Copilot Agent)** — 🎯 Flagship — 🟢 In Progress
+
+> 📘 **Blueprint tersedia**: [`docs/COPILOT_AGENT.md`](./COPILOT_AGENT.md) (v1.0 spec, ready for Sprint 1 implementation).
+> 🔀 **Migration guide**: [`docs/COPILOT_BOT.md § 15`](./COPILOT_BOT.md#15-migration-to-copilot-agent-v21).
+> 🗃 **Tool catalog**: [`solutions/src/Workflows/README.md § v2.1 Agent Tool-Flows`](../solutions/src/Workflows/README.md#v21-agent-tool-flows).
 
 **Problem**: v2.0 bot hanya menjawab pertanyaan. Butuh yang bisa **mengambil aksi**.
 
@@ -39,12 +43,27 @@ v2.1 fokus pada **automation intelligence** dan **predictive operations**. Setel
 - 📊 **Feedback loop** — Human-in-the-loop reinforcement learning
 
 **Deliverables**:
-- `docs/COPILOT_AGENT.md`
-- 12 new tool-flows (F35-F46)
-- `visman_agent_action_log` table
-- Updated `docs/COPILOT_BOT.md` migration guide
+- ✅ [`docs/COPILOT_AGENT.md`](./COPILOT_AGENT.md) — blueprint v1.0 (Aug 2026)
+- 🚧 12 new tool-flows (F35–F46) — [catalog listed](../solutions/src/Workflows/README.md#v21-agent-tool-flows), JSON skeleton pending
+- 🚧 `visman_agent_action_log` + `visman_agent_plan_cache` tables — entity source pending
+- ✅ [`docs/COPILOT_BOT.md § 15`](./COPILOT_BOT.md#15-migration-to-copilot-agent-v21) — migration guide (Aug 2026)
 
 **Effort**: 4 weeks | **Team**: 2 devs + 1 AI engineer
+
+**Progress Tracker (Sprint 1 v2.1)**:
+
+| Task | Status |
+|---|---|
+| Blueprint document | ✅ Done |
+| Tool catalog defined (F35–F46) | ✅ Done |
+| Migration guide (v2.0 → v2.1) | ✅ Done |
+| Root README updated with v2.1 link | ✅ Done |
+| Entity source (`visman_agent_action_log`, `visman_agent_plan_cache`) | 🚧 Next |
+| 12 flow JSON skeletons (F35–F46) | 🚧 Next |
+| Azure AI Foundry Agent runtime provisioning | 🚧 Next |
+| Planner prompt v1 + golden set (200 cases) | 🚧 Next |
+| Guardrail tests + red team suite | 🚧 Next |
+| Canary feature flag infrastructure | 🚧 Next |
 
 ---
 

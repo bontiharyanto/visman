@@ -6,8 +6,9 @@
 [![Power Automate](https://img.shields.io/badge/Automation-Power%20Automate-0066FF?logo=powerautomate&logoColor=white)](https://powerautomate.microsoft.com/)
 [![Dataverse](https://img.shields.io/badge/Data-Dataverse-2F2F84?logo=microsoft&logoColor=white)](https://powerplatform.microsoft.com/dataverse/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-v2.0-blue)](./solutions/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v2.0%20stable%20%7C%20v2.1%20in%20progress-blue)](./solutions/CHANGELOG.md)
 [![Status](https://img.shields.io/badge/Status-Stable-brightgreen)]()
+[![v2.1](https://img.shields.io/badge/v2.1-Epic%201%20blueprint%20ready-9cf)](./docs/ROADMAP_v2.1.md)
 
 ---
 
@@ -171,6 +172,8 @@ visman/
 │   ├── COPILOT_BOT.md                # v2.0 Conversational AI (Azure OpenAI + Teams + WhatsApp)
 │   ├── VOICE_COMMAND.md              # v2.0 Voice kiosk (Azure Speech + wake word, WCAG AAA)
 │   ├── NATIVE_MOBILE_APP.md          # v2.0 Native iOS + Android app (React Native + Expo)
+│   ├── ROADMAP_v2.1.md               # v2.1 planning: 11 epics (agentic AI, ML, multi-tenant, ...)
+│   ├── COPILOT_AGENT.md              # v2.1 Agentic AI (tool calling, orchestration, guardrails, migration)
 │   └── POWER_FX_SNIPPETS.md          # (planned) Kumpulan rumus Power Fx
 ├── solutions/                # Power Platform Solution packages (.zip) + panduan
 │   ├── README.md                     # Panduan import/export solution
@@ -252,7 +255,7 @@ Sebelum melakukan setup VisMan, pastikan Anda memiliki:
 | **v1.1** | [Blacklist Management](./docs/BLACKLIST_MANAGEMENT.md) ✅, [Multi-language (ID/EN/ZH/JA/AR)](./docs/MULTI_LANGUAGE.md) ✅, [Pre-registration Portal via Power Pages](./docs/POWER_PAGES_PORTAL.md) ✅ | ✅ Selesai |
 | **v1.2** | [Face Recognition (Azure Face API)](./docs/FACE_RECOGNITION.md) ✅, [Auto-badge Printing (Universal Print)](./docs/AUTO_BADGE_PRINTING.md) ✅, [ML Anomaly Detection (Hybrid)](./docs/ML_ANOMALY_DETECTION.md) ✅ | ✅ Selesai |
 | **v2.0** | [Copilot Studio Bot (Azure OpenAI + Teams + WhatsApp)](./docs/COPILOT_BOT.md) ✅, [Voice Command Kiosk (Azure Speech + wake word)](./docs/VOICE_COMMAND.md) ✅, [Native Mobile App (React Native)](./docs/NATIVE_MOBILE_APP.md) ✅ | ✅ Selesai |
-| **v2.1** | Agentic AI Assistant, Predictive Analytics (ML), Multi-Building & Multi-Tenant, Integration Marketplace (ServiceNow/Slack/Zoom), Zero Trust Access, Compliance Automation — lihat [`docs/ROADMAP_v2.1.md`](./docs/ROADMAP_v2.1.md) | 📅 Planned Q2 2026 |
+| **v2.1** | [Agentic AI Assistant (Copilot Agent)](./docs/COPILOT_AGENT.md) 🟢, Predictive Analytics (ML), Multi-Building & Multi-Tenant, Integration Marketplace (ServiceNow/Slack/Zoom), Zero Trust Access, Compliance Automation — lihat [`docs/ROADMAP_v2.1.md`](./docs/ROADMAP_v2.1.md) | 🟢 Dalam Pengerjaan (Q2 2026) — Epic 1 blueprint selesai |
 
 ---
 
