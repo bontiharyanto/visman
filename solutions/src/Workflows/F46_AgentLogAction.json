@@ -1,0 +1,256 @@
+{
+  "properties": {
+    "$doc": "Generated skeleton for F46 AgentLogAction. Source: solutions/config/agent-tools/tools.json. Blueprint: docs/COPILOT_AGENT.md § 5. DO NOT hand-edit; edit config + regenerate.",
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "visman_DataverseRef"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Agent_Tool_Called": {
+          "type": "Request",
+          "kind": "Http",
+          "description": "Write one row to visman_agent_action_log. Called by every OTHER Agent tool-flow as its last step. Never calls itself.",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "sessionId": {
+                  "type": "string"
+                },
+                "turnId": {
+                  "type": "string"
+                },
+                "planId": {
+                  "type": "string"
+                },
+                "step": {
+                  "type": "integer"
+                },
+                "toolName": {
+                  "type": "string"
+                },
+                "toolCategory": {
+                  "type": "string",
+                  "enum": [
+                    "Read",
+                    "Write",
+                    "WriteBulk",
+                    "WriteCritical",
+                    "Audit"
+                  ]
+                },
+                "inputParams": {
+                  "type": "object"
+                },
+                "outputResult": {
+                  "type": "object"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Success",
+                    "Failed",
+                    "Approved",
+                    "Rejected",
+                    "Timeout",
+                    "Cancelled"
+                  ]
+                },
+                "durationMs": {
+                  "type": "integer"
+                },
+                "costUsd": {
+                  "type": "number"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "userRole": {
+                  "type": "string"
+                },
+                "requiresApproval": {
+                  "type": "boolean"
+                },
+                "approvedByUserId": {
+                  "type": "string"
+                },
+                "approvalTimestamp": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "correlationId": {
+                  "type": "string"
+                },
+                "errorMessage": {
+                  "type": "string"
+                },
+                "replanned": {
+                  "type": "boolean"
+                },
+                "replanCount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "sessionId",
+                "toolName",
+                "status",
+                "userId",
+                "correlationId"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Validate_Input": {
+          "type": "Compose",
+          "description": "TODO: Validate trigger params against JSON schema. See docs/COPILOT_AGENT.md § 7 (Guardrails).",
+          "inputs": "@triggerBody()"
+        },
+        "Guardrail_Check": {
+          "type": "Compose",
+          "description": "TODO: Enforce capability matrix + approval loop. requiresApproval=\"never\", approvalRule=\"n/a\". See COPILOT_AGENT.md § 7-§ 8.",
+          "inputs": {
+            "toolName": "AgentLogAction",
+            "toolCategory": "Audit",
+            "requiresApproval": "never",
+            "approvalRule": null,
+            "destructive": false
+          },
+          "runAfter": {
+            "Validate_Input": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Execute_Main_Action": {
+          "type": "Compose",
+          "description": "TODO: Implement main business logic for AgentLogAction. Reference: docs/COPILOT_AGENT.md § 5.",
+          "inputs": {
+            "placeholder": "TODO implement AgentLogAction",
+            "receivedParams": "@triggerBody()"
+          },
+          "runAfter": {
+            "Guardrail_Check": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Respond_Success": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "description": "Status of the tool call"
+                },
+                "data": {
+                  "type": "object",
+                  "description": "Tool-specific result payload"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "correlation_id": {
+                  "type": "string",
+                  "description": "Trace ID for App Insights correlation"
+                }
+              },
+              "required": [
+                "status",
+                "correlation_id"
+              ]
+            },
+            "body": {
+              "status": "success",
+              "data": "@outputs('Execute_Main_Action')",
+              "errors": [],
+              "correlation_id": "@triggerBody()?['correlationId']"
+            }
+          },
+          "runAfter": {
+            "Execute_Main_Action": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Respond_Failure": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 500,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "description": "Status of the tool call"
+                },
+                "data": {
+                  "type": "object",
+                  "description": "Tool-specific result payload"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "correlation_id": {
+                  "type": "string",
+                  "description": "Trace ID for App Insights correlation"
+                }
+              },
+              "required": [
+                "status",
+                "correlation_id"
+              ]
+            },
+            "body": {
+              "status": "error",
+              "data": {},
+              "errors": [
+                "Tool AgentLogAction failed. See correlation_id for trace."
+              ],
+              "correlation_id": "@triggerBody()?['correlationId']"
+            }
+          },
+          "runAfter": {
+            "Execute_Main_Action": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

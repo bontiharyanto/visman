@@ -1,0 +1,246 @@
+{
+  "properties": {
+    "$doc": "Generated skeleton for F35 AgentCreateVisit. Source: solutions/config/agent-tools/tools.json. Blueprint: docs/COPILOT_AGENT.md § 5. DO NOT hand-edit; edit config + regenerate.",
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "visman_DataverseRef"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Agent_Tool_Called": {
+          "type": "Request",
+          "kind": "Http",
+          "description": "Create a new visit record. Idempotent by (visitorId, hostId, startTime). Blueprint: COPILOT_AGENT.md § 5.",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "visitorId": {
+                  "type": "string",
+                  "description": "GUID of existing visitor. Use F38 first if unknown."
+                },
+                "hostId": {
+                  "type": "string",
+                  "description": "GUID of host. Use F41 first if unknown."
+                },
+                "startTime": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "ISO 8601 with timezone. Must be >= now + 15 min."
+                },
+                "durationMinutes": {
+                  "type": "integer",
+                  "default": 60
+                },
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "meeting",
+                    "interview",
+                    "delivery",
+                    "contractor",
+                    "other"
+                  ]
+                },
+                "buildingId": {
+                  "type": "string"
+                },
+                "isVIP": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "sessionId": {
+                  "type": "string"
+                },
+                "correlationId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "visitorId",
+                "hostId",
+                "startTime",
+                "purpose",
+                "sessionId",
+                "correlationId"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Validate_Input": {
+          "type": "Compose",
+          "description": "TODO: Validate trigger params against JSON schema. See docs/COPILOT_AGENT.md § 7 (Guardrails).",
+          "inputs": "@triggerBody()"
+        },
+        "Guardrail_Check": {
+          "type": "Compose",
+          "description": "TODO: Enforce capability matrix + approval loop. requiresApproval=\"conditional\", approvalRule=\"if externalVisitor OR isVIP\". See COPILOT_AGENT.md § 7-§ 8.",
+          "inputs": {
+            "toolName": "AgentCreateVisit",
+            "toolCategory": "Write",
+            "requiresApproval": "conditional",
+            "approvalRule": "if externalVisitor OR isVIP",
+            "destructive": true
+          },
+          "runAfter": {
+            "Validate_Input": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Execute_Main_Action": {
+          "type": "Compose",
+          "description": "TODO: Implement main business logic for AgentCreateVisit. Reference: docs/COPILOT_AGENT.md § 5.",
+          "inputs": {
+            "placeholder": "TODO implement AgentCreateVisit",
+            "receivedParams": "@triggerBody()"
+          },
+          "runAfter": {
+            "Guardrail_Check": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Log_Action_F46": {
+          "type": "Compose",
+          "description": "TODO: Invoke F46 AgentLogAction (HTTP) with resolved endpoint. Non-blocking best-effort. See COPILOT_AGENT.md § 10 (visman_agent_action_log).",
+          "inputs": {
+            "sessionId": "@triggerBody()?['sessionId']",
+            "turnId": "@coalesce(triggerBody()?['turnId'], '')",
+            "planId": "@coalesce(triggerBody()?['planId'], '')",
+            "toolName": "F35_AgentCreateVisit",
+            "toolCategory": "Write",
+            "inputParams": "@triggerBody()",
+            "outputResult": "@outputs('Execute_Main_Action')",
+            "status": "Success",
+            "durationMs": 0,
+            "correlationId": "@triggerBody()?['correlationId']"
+          },
+          "runAfter": {
+            "Execute_Main_Action": [
+              "Succeeded",
+              "Failed"
+            ]
+          }
+        },
+        "Respond_Success": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "description": "Status of the tool call"
+                },
+                "data": {
+                  "type": "object",
+                  "description": "Tool-specific result payload"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "correlation_id": {
+                  "type": "string",
+                  "description": "Trace ID for App Insights correlation"
+                }
+              },
+              "required": [
+                "status",
+                "correlation_id"
+              ]
+            },
+            "body": {
+              "status": "success",
+              "data": "@outputs('Execute_Main_Action')",
+              "errors": [],
+              "correlation_id": "@triggerBody()?['correlationId']"
+            }
+          },
+          "runAfter": {
+            "Log_Action_F46": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Respond_Failure": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 500,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "description": "Status of the tool call"
+                },
+                "data": {
+                  "type": "object",
+                  "description": "Tool-specific result payload"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "correlation_id": {
+                  "type": "string",
+                  "description": "Trace ID for App Insights correlation"
+                }
+              },
+              "required": [
+                "status",
+                "correlation_id"
+              ]
+            },
+            "body": {
+              "status": "error",
+              "data": {},
+              "errors": [
+                "Tool AgentCreateVisit failed. See correlation_id for trace."
+              ],
+              "correlation_id": "@triggerBody()?['correlationId']"
+            }
+          },
+          "runAfter": {
+            "Execute_Main_Action": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

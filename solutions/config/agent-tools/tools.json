@@ -1,0 +1,370 @@
+{
+  "$schema": "./tools.schema.json",
+  "$doc": "VisMan Copilot Agent tool catalog (Epic 1 v2.1). Source-of-truth for flow generation. Blueprint: docs/COPILOT_AGENT.md § 5.",
+  "version": "2.1.0",
+  "commonConnectionReferences": {
+    "shared_commondataserviceforapps": {
+      "runtimeSource": "embedded",
+      "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+      "api": { "name": "shared_commondataserviceforapps" }
+    }
+  },
+  "commonResponseSchema": {
+    "type": "object",
+    "properties": {
+      "status":         { "type": "string", "description": "Status of the tool call" },
+      "data":           { "type": "object", "description": "Tool-specific result payload" },
+      "errors":         { "type": "array", "items": { "type": "string" } },
+      "correlation_id": { "type": "string", "description": "Trace ID for App Insights correlation" }
+    },
+    "required": ["status", "correlation_id"]
+  },
+  "tools": [
+    {
+      "id": "F35",
+      "name": "AgentCreateVisit",
+      "category": "Write",
+      "requiresApproval": "conditional",
+      "approvalRule": "if externalVisitor OR isVIP",
+      "destructive": true,
+      "rateLimit": "10 per user per hour",
+      "description": "Create a new visit record. Idempotent by (visitorId, hostId, startTime). Blueprint: COPILOT_AGENT.md § 5.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "visitorId":        { "type": "string", "description": "GUID of existing visitor. Use F38 first if unknown." },
+          "hostId":           { "type": "string", "description": "GUID of host. Use F41 first if unknown." },
+          "startTime":        { "type": "string", "format": "date-time", "description": "ISO 8601 with timezone. Must be >= now + 15 min." },
+          "durationMinutes":  { "type": "integer", "default": 60 },
+          "purpose":          { "type": "string", "enum": ["meeting", "interview", "delivery", "contractor", "other"] },
+          "buildingId":       { "type": "string" },
+          "isVIP":            { "type": "boolean", "default": false },
+          "notes":            { "type": "string" },
+          "sessionId":        { "type": "string" },
+          "correlationId":    { "type": "string" }
+        },
+        "required": ["visitorId", "hostId", "startTime", "purpose", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "visitId":           { "type": "string" },
+        "confirmationCode":  { "type": "string" },
+        "requiresApproval":  { "type": "boolean" }
+      }
+    },
+    {
+      "id": "F36",
+      "name": "AgentUpdateVisit",
+      "category": "Write",
+      "requiresApproval": "always",
+      "destructive": true,
+      "description": "Update an existing visit (reschedule, change purpose, extend duration). Always requires approval.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "visitId":         { "type": "string" },
+          "updates":         { "type": "object", "description": "Partial patch: startTime, durationMinutes, purpose, notes, meetingRoom" },
+          "reason":          { "type": "string" },
+          "sessionId":       { "type": "string" },
+          "correlationId":   { "type": "string" }
+        },
+        "required": ["visitId", "updates", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "visitId":       { "type": "string" },
+        "changedFields": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    {
+      "id": "F37",
+      "name": "AgentCancelVisit",
+      "category": "Write",
+      "requiresApproval": "always",
+      "destructive": true,
+      "description": "Cancel an existing visit. Always requires approval. Sends cancellation email via F42 as follow-up.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "visitId":       { "type": "string" },
+          "reason":        { "type": "string" },
+          "notifyVisitor": { "type": "boolean", "default": true },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["visitId", "reason", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "visitId":         { "type": "string" },
+        "cancelledAt":     { "type": "string", "format": "date-time" },
+        "notificationsSent": { "type": "boolean" }
+      }
+    },
+    {
+      "id": "F38",
+      "name": "AgentSearchOrCreateVisitor",
+      "category": "Write",
+      "requiresApproval": "optional",
+      "destructive": false,
+      "idempotent": true,
+      "description": "Search for existing visitor by name+company+email. If not found, create new. Idempotent by unique key.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "fullName":      { "type": "string" },
+          "company":       { "type": "string" },
+          "email":         { "type": "string" },
+          "phone":         { "type": "string" },
+          "idNumber":      { "type": "string" },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["fullName", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "visitorId":  { "type": "string" },
+        "wasCreated": { "type": "boolean" },
+        "matchScore": { "type": "number" }
+      }
+    },
+    {
+      "id": "F39",
+      "name": "AgentBlacklistVisitor",
+      "category": "WriteCritical",
+      "requiresApproval": "always",
+      "destructive": true,
+      "description": "Add visitor to blacklist. Critical action — requires SecurityOfficer or Admin role + explicit approval.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "visitorId":     { "type": "string" },
+          "reason":        { "type": "string" },
+          "severity":      { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+          "expiresAt":     { "type": "string", "format": "date-time" },
+          "propagateToKiosks": { "type": "boolean", "default": true },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["visitorId", "reason", "severity", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "blacklistEntryId":  { "type": "string" },
+        "kiosksPropagated":  { "type": "integer" }
+      }
+    },
+    {
+      "id": "F40",
+      "name": "AgentEmergencyBroadcast",
+      "category": "WriteCritical",
+      "requiresApproval": "always",
+      "destructive": true,
+      "description": "Broadcast emergency message to all active visitors + hosts. Critical action.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "emergencyType": { "type": "string", "enum": ["fire", "evacuation", "lockdown", "medical", "other"] },
+          "message":       { "type": "string" },
+          "buildingId":    { "type": "string", "description": "Empty = all buildings" },
+          "channels":      { "type": "array", "items": { "type": "string", "enum": ["teams", "sms", "kiosk", "mobile_push"] } },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["emergencyType", "message", "channels", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "recipientCount":     { "type": "integer" },
+        "channelBreakdown":   { "type": "object" },
+        "broadcastAt":        { "type": "string", "format": "date-time" }
+      }
+    },
+    {
+      "id": "F41",
+      "name": "AgentLookupHost",
+      "category": "Read",
+      "requiresApproval": "never",
+      "destructive": false,
+      "description": "Lookup host employee by email, entra ID, or name pattern. Read-only.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "email":         { "type": "string" },
+          "entraId":       { "type": "string" },
+          "namePattern":   { "type": "string" },
+          "department":    { "type": "string" },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["sessionId", "correlationId"]
+      },
+      "responseData": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hostId":     { "type": "string" },
+              "name":       { "type": "string" },
+              "email":      { "type": "string" },
+              "department": { "type": "string" },
+              "buildingId": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "F42",
+      "name": "AgentSendInvitation",
+      "category": "Write",
+      "requiresApproval": "optional",
+      "destructive": true,
+      "description": "Send visitor invitation email (with QR code + directions). Side-effect: external email dispatched.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "visitId":       { "type": "string" },
+          "language":      { "type": "string", "enum": ["id", "en", "zh", "ja", "ar"], "default": "en" },
+          "includeMap":    { "type": "boolean", "default": true },
+          "includeQR":     { "type": "boolean", "default": true },
+          "customMessage": { "type": "string" },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["visitId", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "emailSent":     { "type": "boolean" },
+        "recipientEmail": { "type": "string" },
+        "messageId":     { "type": "string" }
+      }
+    },
+    {
+      "id": "F43",
+      "name": "AgentBulkPreRegister",
+      "category": "WriteBulk",
+      "requiresApproval": "conditional",
+      "approvalRule": "if rowCount > 5",
+      "destructive": true,
+      "description": "Bulk pre-register multiple visitors from array (max 100 per call). Uses transaction pattern.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "visitors": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "fullName":         { "type": "string" },
+                "company":          { "type": "string" },
+                "email":            { "type": "string" },
+                "hostEmail":        { "type": "string" },
+                "startTime":        { "type": "string", "format": "date-time" },
+                "durationMinutes":  { "type": "integer", "default": 60 },
+                "purpose":          { "type": "string" }
+              },
+              "required": ["fullName", "hostEmail", "startTime"]
+            }
+          },
+          "sendInvitations": { "type": "boolean", "default": true },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["visitors", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "createdCount":    { "type": "integer" },
+        "duplicateCount":  { "type": "integer" },
+        "failedCount":     { "type": "integer" },
+        "visitIds":        { "type": "array", "items": { "type": "string" } },
+        "failures":        { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    {
+      "id": "F44",
+      "name": "AgentCheckAvailability",
+      "category": "Read",
+      "requiresApproval": "never",
+      "destructive": false,
+      "description": "Check host + meeting-room availability for a given time window. Read-only (calendar + Dataverse).",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "hostId":          { "type": "string" },
+          "startTime":       { "type": "string", "format": "date-time" },
+          "durationMinutes": { "type": "integer", "default": 60 },
+          "meetingRoomId":   { "type": "string" },
+          "sessionId":       { "type": "string" },
+          "correlationId":   { "type": "string" }
+        },
+        "required": ["hostId", "startTime", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "available":           { "type": "boolean" },
+        "conflicts":           { "type": "array", "items": { "type": "object" } },
+        "suggestedAlternatives": { "type": "array", "items": { "type": "string", "format": "date-time" } }
+      }
+    },
+    {
+      "id": "F45",
+      "name": "AgentApprovePreRegistration",
+      "category": "Write",
+      "requiresApproval": "conditional",
+      "approvalRule": "if batchSize > 3",
+      "destructive": true,
+      "description": "Approve one or more pending pre-registrations. Triggers downstream notifications (F42) and badge queueing.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "visitIds":      { "type": "array", "items": { "type": "string" }, "maxItems": 100 },
+          "approverNote":  { "type": "string" },
+          "sessionId":     { "type": "string" },
+          "correlationId": { "type": "string" }
+        },
+        "required": ["visitIds", "sessionId", "correlationId"]
+      },
+      "responseData": {
+        "approvedCount":  { "type": "integer" },
+        "rejectedCount":  { "type": "integer" },
+        "approvedVisitIds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    {
+      "id": "F46",
+      "name": "AgentLogAction",
+      "category": "Audit",
+      "requiresApproval": "never",
+      "destructive": false,
+      "selfReferential": true,
+      "description": "Write one row to visman_agent_action_log. Called by every OTHER Agent tool-flow as its last step. Never calls itself.",
+      "triggerSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId":         { "type": "string" },
+          "turnId":            { "type": "string" },
+          "planId":            { "type": "string" },
+          "step":              { "type": "integer" },
+          "toolName":          { "type": "string" },
+          "toolCategory":      { "type": "string", "enum": ["Read", "Write", "WriteBulk", "WriteCritical", "Audit"] },
+          "inputParams":       { "type": "object" },
+          "outputResult":      { "type": "object" },
+          "status":            { "type": "string", "enum": ["Success", "Failed", "Approved", "Rejected", "Timeout", "Cancelled"] },
+          "durationMs":        { "type": "integer" },
+          "costUsd":           { "type": "number" },
+          "userId":            { "type": "string" },
+          "userRole":          { "type": "string" },
+          "requiresApproval":  { "type": "boolean" },
+          "approvedByUserId":  { "type": "string" },
+          "approvalTimestamp": { "type": "string", "format": "date-time" },
+          "correlationId":     { "type": "string" },
+          "errorMessage":      { "type": "string" },
+          "replanned":         { "type": "boolean" },
+          "replanCount":       { "type": "integer" }
+        },
+        "required": ["sessionId", "toolName", "status", "userId", "correlationId"]
+      },
+      "responseData": {
+        "actionLogId":  { "type": "string" },
+        "loggedAt":     { "type": "string", "format": "date-time" }
+      }
+    }
+  ]
+}
