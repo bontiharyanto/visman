@@ -6,7 +6,7 @@
 [![Power Automate](https://img.shields.io/badge/Automation-Power%20Automate-0066FF?logo=powerautomate&logoColor=white)](https://powerautomate.microsoft.com/)
 [![Dataverse](https://img.shields.io/badge/Data-Dataverse-2F2F84?logo=microsoft&logoColor=white)](https://powerplatform.microsoft.com/dataverse/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-v1.1-blue)](./solutions/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.2-blue)](./solutions/CHANGELOG.md)
 [![Status](https://img.shields.io/badge/Status-Stable-brightgreen)]()
 
 ---
@@ -165,6 +165,9 @@ visman/
 │   ├── BLACKLIST_MANAGEMENT.md       # v1.1 Blacklist system + F8 flow + RBAC + compliance
 │   ├── MULTI_LANGUAGE.md             # v1.1 i18n untuk ID/EN/ZH/JA/AR + RTL support
 │   ├── POWER_PAGES_PORTAL.md         # v1.1 Public pre-registration portal (email OTP)
+│   ├── FACE_RECOGNITION.md           # v1.2 Face verification via Azure Face API + DPIA
+│   ├── AUTO_BADGE_PRINTING.md        # v1.2 Auto-print badge via Universal Print + fallback
+│   ├── ML_ANOMALY_DETECTION.md       # v1.2 Hybrid rule-based + Azure Anomaly Detector
 │   └── POWER_FX_SNIPPETS.md          # (planned) Kumpulan rumus Power Fx
 ├── solutions/                # Power Platform Solution packages (.zip) + panduan
 │   ├── README.md                     # Panduan import/export solution
@@ -236,7 +239,7 @@ Sebelum melakukan setup VisMan, pastikan Anda memiliki:
 | **v0.5** | Dashboard Power BI (7 pages, data model, DAX, RLS) — lihat [`docs/POWER_BI_DASHBOARD.md`](./docs/POWER_BI_DASHBOARD.md) | ✅ Selesai |
 | **v1.0** | Rilis stabil: [Admin Guide](./docs/ADMIN_GUIDE.md) ✅, [User Guide](./docs/USER_GUIDE.md) ✅, [Architecture](./docs/ARCHITECTURE.md) ✅, [LICENSE](./LICENSE) ✅, [solutions/](./solutions/README.md) ✅ | ✅ Selesai |
 | **v1.1** | [Blacklist Management](./docs/BLACKLIST_MANAGEMENT.md) ✅, [Multi-language (ID/EN/ZH/JA/AR)](./docs/MULTI_LANGUAGE.md) ✅, [Pre-registration Portal via Power Pages](./docs/POWER_PAGES_PORTAL.md) ✅ | ✅ Selesai |
-| **v1.2** | Face Recognition (Azure Cognitive Services), Auto-badge printing, ML anomaly detection | ⚪ Direncanakan |
+| **v1.2** | [Face Recognition (Azure Face API)](./docs/FACE_RECOGNITION.md) ✅, [Auto-badge Printing (Universal Print)](./docs/AUTO_BADGE_PRINTING.md) ✅, [ML Anomaly Detection (Hybrid)](./docs/ML_ANOMALY_DETECTION.md) ✅ | ✅ Selesai |
 | **v2.0** | Copilot Studio bot conversational, Voice command kiosk, Native mobile app | ⚪ Direncanakan |
 
 ---
