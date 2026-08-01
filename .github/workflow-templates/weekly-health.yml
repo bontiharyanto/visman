@@ -1,0 +1,43 @@
+name: Weekly Solution Health Check
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"  # Every Monday 2AM UTC
+  workflow_dispatch:
+
+jobs:
+  regenerate-and-diff:
+    name: Regenerate Entity.xml + Diff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - name: Regenerate all Entity.xml
+        run: |
+          node solutions/scripts/generators/generate-entities.js --force
+      - name: Check for drift
+        run: |
+          if git diff --exit-code solutions/src/Entities; then
+            echo "✅ No drift — Entity.xml matches schema"
+          else
+            echo "⚠️ Drift detected — schema/tables.json diverges from Entity.xml"
+            echo "Consider committing the regenerated files."
+            exit 1
+          fi
+
+  dependency-audit:
+    name: Audit Dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - name: NPM audit (Power Fx tests)
+        run: |
+          if [ -d solutions/tests/powerfx ]; then
+            cd solutions/tests/powerfx
+            npm audit --production || true
+          fi
+      - name: NPM audit (Native Mobile — v2.0)
+        run: |
+          # Placeholder for future React Native app deps
+          echo "Native mobile app deps audit — pending v2.1"

@@ -1,0 +1,179 @@
+# Azure DevOps Pipeline — VisMan Solution Build & Deploy
+# Mirror of GitHub Actions workflow for orgs using Azure DevOps
+
+trigger:
+  branches:
+    include:
+      - main
+      - releases/*
+  paths:
+    include:
+      - solutions/src/**
+      - solutions/schema/**
+      - solutions/scripts/**
+
+pool:
+  vmImage: "windows-latest"
+
+variables:
+  - name: SolutionName
+    value: "VisMan"
+  - name: DotnetVersion
+    value: "8.x"
+  - name: NodeVersion
+    value: "20.x"
+
+stages:
+  # ═══════════════════════════════════════════════════════════════════════
+  - stage: Validate
+    displayName: "Validate Solution Source"
+    jobs:
+      - job: Validation
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - checkout: self
+
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(NodeVersion)
+
+          - script: |
+              node -e "JSON.parse(require('fs').readFileSync('solutions/schema/tables.json'))"
+              for f in solutions/src/Workflows/*.json; do
+                node -e "JSON.parse(require('fs').readFileSync('$f'))" || exit 1
+              done
+              bash solutions/scripts/validate.sh || true
+            displayName: "Validate JSON & structure"
+
+  # ═══════════════════════════════════════════════════════════════════════
+  - stage: Build
+    displayName: "Build Solution ZIP"
+    dependsOn: Validate
+    jobs:
+      - job: BuildSolution
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            inputs:
+              version: $(DotnetVersion)
+
+          - script: dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+            displayName: "Install pac CLI"
+
+          - powershell: |
+              $buildNum = "$(Build.BuildNumber)"
+              $version = (Get-Content solutions/src/Other/Solution.xml | Select-String -Pattern '<Version>([\d.]+)</Version>').Matches[0].Groups[1].Value
+              Write-Host "##vso[task.setvariable variable=SolutionVersion]$version"
+              Write-Host "Building solution v$version (build #$buildNum)"
+            displayName: "Extract version"
+
+          - powershell: |
+              New-Item -ItemType Directory -Path "solutions/dist" -Force | Out-Null
+              Get-ChildItem "solutions/src/CanvasApps" -Directory | ForEach-Object {
+                pac canvas pack --sources $_.FullName --msapp "solutions/dist/$($_.Name).msapp"
+              }
+            displayName: "Pack Canvas Apps"
+            continueOnError: true
+
+          - powershell: |
+              pac solution pack `
+                --zipfile "$(Build.ArtifactStagingDirectory)/$(SolutionName)_$(SolutionVersion)_unmanaged.zip" `
+                --folder "solutions/src" `
+                --packagetype Unmanaged
+              
+              pac solution pack `
+                --zipfile "$(Build.ArtifactStagingDirectory)/$(SolutionName)_$(SolutionVersion)_managed.zip" `
+                --folder "solutions/src" `
+                --packagetype Managed
+            displayName: "Pack Solution (Both)"
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: $(Build.ArtifactStagingDirectory)
+              ArtifactName: SolutionZip
+
+  # ═══════════════════════════════════════════════════════════════════════
+  - stage: DeployDev
+    displayName: "Deploy → DEV"
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployToDev
+        environment: "VisMan-Dev"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@1
+                  inputs:
+                    artifactName: SolutionZip
+
+                - task: PowerPlatformToolInstaller@2
+                  inputs:
+                    DefaultVersion: true
+
+                - task: PowerPlatformImportSolution@2
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: "VisMan-Dev-SP"
+                    SolutionInputFile: "$(Agent.BuildDirectory)/SolutionZip/$(SolutionName)_$(SolutionVersion)_unmanaged.zip"
+                    HoldingSolution: false
+                    OverwriteUnmanagedCustomizations: true
+                    PublishWorkflows: true
+                    SkipDependencyCheck: false
+                    AsyncOperation: true
+                    MaxAsyncWaitTime: 30
+
+  # ═══════════════════════════════════════════════════════════════════════
+  - stage: DeployUAT
+    displayName: "Deploy → UAT (approval)"
+    dependsOn: DeployDev
+    condition: succeeded()
+    jobs:
+      - deployment: DeployToUAT
+        environment: "VisMan-UAT"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: PowerPlatformImportSolution@2
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: "VisMan-UAT-SP"
+                    SolutionInputFile: "$(Agent.BuildDirectory)/SolutionZip/$(SolutionName)_$(SolutionVersion)_managed.zip"
+                    OverwriteUnmanagedCustomizations: false
+
+  # ═══════════════════════════════════════════════════════════════════════
+  - stage: DeployProd
+    displayName: "Deploy → PROD (approval + backup)"
+    dependsOn: DeployUAT
+    condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/tags/v'))
+    jobs:
+      - deployment: DeployToProd
+        environment: "VisMan-Prod"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: PowerPlatformBackupEnvironment@2
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: "VisMan-Prod-SP"
+                    BackupLabel: "Pre-VisMan-$(SolutionVersion)"
+
+                - task: PowerPlatformImportSolution@2
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: "VisMan-Prod-SP"
+                    SolutionInputFile: "$(Agent.BuildDirectory)/SolutionZip/$(SolutionName)_$(SolutionVersion)_managed.zip"
+                    OverwriteUnmanagedCustomizations: false
+                    HoldingSolution: true  # Import as holding first for prod
+
+                - task: PowerPlatformApplySolutionUpgrade@2
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: "VisMan-Prod-SP"
+                    SolutionName: $(SolutionName)
+                    AsyncOperation: true

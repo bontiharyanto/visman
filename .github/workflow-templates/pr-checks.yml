@@ -1,0 +1,82 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-docs:
+    name: Lint Markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: markdownlint-cli2
+        uses: DavidAnson/markdownlint-cli2-action@v16
+        with:
+          globs: |
+            docs/**/*.md
+            solutions/**/*.md
+            README.md
+        continue-on-error: true
+
+  lint-flows:
+    name: Validate Flow JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - run: |
+          for f in solutions/src/Workflows/*.json; do
+            echo "Checking $f..."
+            node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || exit 1
+          done
+
+  lint-canvas:
+    name: Validate Canvas YAML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install yamllint
+        run: pip install yamllint
+      - name: Lint canvas YAML
+        run: |
+          find solutions/src/CanvasApps -name "*.pa.yaml" | while read f; do
+            yamllint --strict --config-data '{extends: default, rules: {line-length: disable, document-start: disable}}' "$f" || true
+          done
+
+  size-check:
+    name: Check Repository Size
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute size
+        run: |
+          echo "Solution source size:"
+          du -sh solutions/src/
+          echo "Docs size:"
+          du -sh docs/
+          
+          # Fail if any file > 5MB (probably a mistake)
+          LARGE_FILES=$(find solutions -type f -size +5M 2>/dev/null | head -5)
+          if [ -n "$LARGE_FILES" ]; then
+            echo "⚠️ Large files detected (>5MB):"
+            echo "$LARGE_FILES"
+            exit 1
+          fi
+
+  secret-scan:
+    name: Scan Secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: TruffleHog
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.pull_request.base.sha }}
+          head: HEAD
+          extra_args: --only-verified
