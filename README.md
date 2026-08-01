@@ -194,6 +194,14 @@ Sebelum melakukan setup VisMan, pastikan Anda memiliki:
    - `Global Admin` atau `Application Administrator` di Azure AD (untuk konfigurasi awal)
 4. **Power Apps Studio** (Web / Desktop) versi terbaru.
 
+### 💻 Developer Machine
+
+| OS | Setup |
+|----|-------|
+| **macOS** (Intel/Apple Silicon) | ✅ Full support — lihat [`docs/MACOS_GUIDE.md`](./docs/MACOS_GUIDE.md) atau jalankan `bash solutions/scripts/setup-macos.sh` |
+| **Windows 10/11** | ✅ Full support — lihat [`solutions/BUILD_GUIDE.md`](./solutions/BUILD_GUIDE.md) |
+| **Linux** (Ubuntu/Debian) | ✅ Semua kecuali Power BI Desktop (web fine) |
+
 ---
 
 ## 🚀 Panduan Instalasi & Setup
