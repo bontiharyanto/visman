@@ -1,0 +1,72 @@
+table FactFaceMatch
+  lineageTag: fact-facematch-001
+
+  measure 'Face Match Success Rate %' = 
+      DIVIDE(
+        CALCULATE(COUNTROWS(FactFaceMatch), FactFaceMatch[Matched] = TRUE()),
+        COUNTROWS(FactFaceMatch)
+      )
+    formatString: 0.00%
+    displayFolder: Security\Face Recognition
+
+  measure 'Face Match Median Confidence' = 
+      MEDIAN(FactFaceMatch[Confidence])
+    formatString: 0.000
+    displayFolder: Security\Face Recognition
+
+  measure 'Face Match Failures (7d)' = 
+      CALCULATE(
+        COUNTROWS(FactFaceMatch),
+        FactFaceMatch[Matched] = FALSE(),
+        DATESINPERIOD(DimDate[Date], TODAY(), -7, DAY)
+      )
+    formatString: #,0
+    displayFolder: Security\Face Recognition
+
+  column FaceMatchId
+    dataType: string
+    lineageTag: fm-pk
+    summarizeBy: none
+    sourceColumn: visman_face_match_logid
+
+  column VisitorId
+    dataType: string
+    lineageTag: fm-visitor
+    summarizeBy: none
+    sourceColumn: _visman_visitorid_value
+
+  column Confidence
+    dataType: double
+    lineageTag: fm-conf
+    summarizeBy: average
+    sourceColumn: visman_confidence
+    formatString: 0.000
+
+  column Matched
+    dataType: boolean
+    lineageTag: fm-matched
+    summarizeBy: none
+    sourceColumn: visman_matched
+
+  column MatchTimestamp
+    dataType: dateTime
+    lineageTag: fm-timestamp
+    summarizeBy: none
+    sourceColumn: visman_timestamp
+    formatString: General Date
+
+  column Reason
+    dataType: string
+    lineageTag: fm-reason
+    summarizeBy: none
+    sourceColumn: visman_reason
+
+  partition FactFaceMatch-Partition = m
+    mode: import
+    source =
+      let
+        Source = CommonDataService.Database("YOUR-ENV.crm.dynamics.com"),
+        Nav = Source{[Schema="dbo", Item="visman_face_match_log"]}[Data],
+        FilterRecent = Table.SelectRows(Nav, each [visman_timestamp] >= Date.AddYears(DateTime.LocalNow(), -1))
+      in
+        FilterRecent

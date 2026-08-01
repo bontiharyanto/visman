@@ -1,0 +1,60 @@
+/// Relationships between fact and dimension tables
+
+relationship 'FactVisit-DimDate-ExpectedArrival'
+  fromTable: FactVisit
+  fromColumn: ExpectedArrival
+  toTable: DimDate
+  toColumn: Date
+  crossFilteringBehavior: automatic
+  isActive: true
+
+relationship 'FactVisit-DimDate-ActualArrival'
+  fromTable: FactVisit
+  fromColumn: ActualArrival
+  toTable: DimDate
+  toColumn: Date
+  crossFilteringBehavior: automatic
+  isActive: false
+  /// Inactive — use USERELATIONSHIP() for arrival-based analysis
+
+relationship 'FactVisit-DimVisitor'
+  fromTable: FactVisit
+  fromColumn: VisitorId
+  toTable: DimVisitor
+  toColumn: VisitorId
+  crossFilteringBehavior: automatic
+  isActive: true
+
+relationship 'FactVisit-DimHost'
+  fromTable: FactVisit
+  fromColumn: HostId
+  toTable: DimHost
+  toColumn: HostId
+  crossFilteringBehavior: automatic
+  isActive: true
+
+relationship 'FactFaceMatch-DimVisitor'
+  fromTable: FactFaceMatch
+  fromColumn: VisitorId
+  toTable: DimVisitor
+  toColumn: VisitorId
+  crossFilteringBehavior: automatic
+
+relationship 'FactFaceMatch-DimDate'
+  fromTable: FactFaceMatch
+  fromColumn: MatchTimestamp
+  toTable: DimDate
+  toColumn: Date
+  crossFilteringBehavior: automatic
+
+relationship 'FactBotMessage-DimDate'
+  fromTable: FactBotMessage
+  fromColumn: Timestamp
+  toTable: DimDate
+  toColumn: Date
+
+relationship 'FactAnomalyAlert-DimDate'
+  fromTable: FactAnomalyAlert
+  fromColumn: DetectedAt
+  toTable: DimDate
+  toColumn: Date

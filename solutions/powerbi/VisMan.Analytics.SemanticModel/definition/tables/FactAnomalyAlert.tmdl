@@ -1,0 +1,98 @@
+table FactAnomalyAlert
+  lineageTag: fact-anomaly-001
+
+  measure 'Anomaly Alerts (Total)' = 
+      COUNTROWS(FactAnomalyAlert)
+    formatString: #,0
+    displayFolder: Security\Anomaly
+
+  measure 'Critical Alerts (24h)' = 
+      CALCULATE(
+        [Anomaly Alerts (Total)],
+        FactAnomalyAlert[Severity] = "Critical",
+        DATESINPERIOD(DimDate[Date], TODAY(), -1, DAY)
+      )
+    formatString: #,0
+    displayFolder: Security\Anomaly
+
+  measure 'False Positive Rate %' = 
+      DIVIDE(
+        CALCULATE([Anomaly Alerts (Total)], FactAnomalyAlert[IsFalsePositive] = TRUE()),
+        [Anomaly Alerts (Total)]
+      )
+    formatString: 0.00%
+    displayFolder: Security\Anomaly Quality
+
+  measure 'MTTA (Mean Time To Acknowledge min)' = 
+      AVERAGEX(
+        FILTER(FactAnomalyAlert, NOT ISBLANK(FactAnomalyAlert[AckedAt])),
+        DATEDIFF(FactAnomalyAlert[DetectedAt], FactAnomalyAlert[AckedAt], MINUTE)
+      )
+    formatString: #,0.0
+    displayFolder: Security\Response
+
+  measure 'MTTR (Mean Time To Resolve min)' = 
+      AVERAGEX(
+        FILTER(FactAnomalyAlert, NOT ISBLANK(FactAnomalyAlert[ResolvedAt])),
+        DATEDIFF(FactAnomalyAlert[DetectedAt], FactAnomalyAlert[ResolvedAt], MINUTE)
+      )
+    formatString: #,0.0
+    displayFolder: Security\Response
+
+  column AlertId
+    dataType: string
+    lineageTag: alert-pk
+    summarizeBy: none
+    sourceColumn: visman_anomaly_alertid
+
+  column RuleKey
+    dataType: string
+    lineageTag: alert-rulekey
+    summarizeBy: none
+    sourceColumn: visman_rulekey
+
+  column Severity
+    dataType: string
+    lineageTag: alert-severity
+    summarizeBy: none
+    sourceColumn: visman_severity
+
+  column DetectedAt
+    dataType: dateTime
+    lineageTag: alert-detected
+    summarizeBy: none
+    sourceColumn: visman_detectedat
+    formatString: General Date
+
+  column AckedAt
+    dataType: dateTime
+    lineageTag: alert-acked
+    summarizeBy: none
+    sourceColumn: visman_ackedat
+
+  column ResolvedAt
+    dataType: dateTime
+    lineageTag: alert-resolved
+    summarizeBy: none
+    sourceColumn: visman_resolvedat
+
+  column MeasuredValue
+    dataType: double
+    lineageTag: alert-measured
+    summarizeBy: sum
+    sourceColumn: visman_measuredvalue
+
+  column IsFalsePositive
+    dataType: boolean
+    lineageTag: alert-fp
+    summarizeBy: none
+    sourceColumn: visman_isfalsepositive
+
+  partition FactAnomalyAlert-Partition = m
+    mode: import
+    source =
+      let
+        Source = CommonDataService.Database("YOUR-ENV.crm.dynamics.com"),
+        Nav = Source{[Schema="dbo", Item="visman_anomaly_alerts"]}[Data]
+      in
+        Nav

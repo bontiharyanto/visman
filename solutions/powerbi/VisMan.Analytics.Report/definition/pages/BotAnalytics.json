@@ -1,0 +1,89 @@
+{
+  "name": "BotAnalytics",
+  "displayName": "Bot Analytics",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "visualContainers": [
+    {
+      "name": "titleHeader",
+      "position": { "x": 24, "y": 16, "z": 100, "width": 1232, "height": 60 },
+      "visualType": "textbox",
+      "properties": { "text": "🤖 Copilot Bot Analytics", "textSize": 28, "color": "#0F4C81" }
+    },
+    {
+      "name": "kpiSessions",
+      "position": { "x": 24, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": { "measure": "Bot Sessions", "label": "Sessions (today)" }
+    },
+    {
+      "name": "kpiDeflection",
+      "position": { "x": 336, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "gauge",
+      "properties": {
+        "measure": "Bot Deflection Rate %",
+        "targetMin": 0.7, "targetMax": 1.0,
+        "label": "Deflection Rate"
+      }
+    },
+    {
+      "name": "kpiLLMCostMTD",
+      "position": { "x": 648, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": { "measure": "LLM Cost MTD (USD)", "label": "LLM Cost (MTD)" }
+    },
+    {
+      "name": "kpiLatency",
+      "position": { "x": 960, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "Avg Response Latency (s)",
+        "label": "Avg Latency (s)",
+        "threshold": { "max": 2.0, "warning": 3.0 }
+      }
+    },
+    {
+      "name": "chartTokensByDay",
+      "position": { "x": 24, "y": 260, "z": 100, "width": 620, "height": 340 },
+      "visualType": "areaChart",
+      "properties": {
+        "title": "Token Usage & Cost Trend",
+        "xAxis": { "field": "DimDate.Date" },
+        "yAxis": { "measure": "TokensUsed", "aggregation": "sum" },
+        "secondaryYAxis": { "measure": "LLM Cost Daily (USD)" }
+      }
+    },
+    {
+      "name": "chartChannelMix",
+      "position": { "x": 660, "y": 260, "z": 100, "width": 296, "height": 340 },
+      "visualType": "donutChart",
+      "properties": {
+        "title": "Sessions by Channel",
+        "value": { "measure": "Bot Sessions" },
+        "legend": { "field": "FactBotMessage.Channel" }
+      }
+    },
+    {
+      "name": "chartLanguageMix",
+      "position": { "x": 960, "y": 260, "z": 100, "width": 296, "height": 340 },
+      "visualType": "donutChart",
+      "properties": {
+        "title": "Language Distribution",
+        "value": { "measure": "Bot Messages" },
+        "legend": { "field": "FactBotMessage.Language" }
+      }
+    },
+    {
+      "name": "tableTopIntents",
+      "position": { "x": 24, "y": 620, "z": 100, "width": 1232, "height": 80 },
+      "visualType": "table",
+      "properties": {
+        "title": "Top Intents (30d)",
+        "columns": ["DimBotIntent.IntentName", "Bot Sessions", "Bot Handoff Rate %"],
+        "sort": { "field": "Bot Sessions", "direction": "desc" },
+        "topN": 10
+      }
+    }
+  ]
+}

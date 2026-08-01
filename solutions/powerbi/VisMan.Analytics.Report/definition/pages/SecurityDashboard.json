@@ -1,0 +1,115 @@
+{
+  "name": "SecurityDashboard",
+  "displayName": "Security Dashboard",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "visualContainers": [
+    {
+      "name": "titleHeader",
+      "position": { "x": 24, "y": 16, "z": 100, "width": 1232, "height": 60 },
+      "visualType": "textbox",
+      "properties": {
+        "text": "🔒 Security Operations — VisMan",
+        "textSize": 28,
+        "color": "#D0021B"
+      }
+    },
+    {
+      "name": "kpiCriticalAlerts",
+      "position": { "x": 24, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "Critical Alerts (24h)",
+        "label": "Critical Alerts (24h)",
+        "color": "#D0021B",
+        "icon": "warning"
+      }
+    },
+    {
+      "name": "kpiBlacklistHits",
+      "position": { "x": 336, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "Blacklist Hits (30d)",
+        "label": "Blacklist Attempts (30d)"
+      }
+    },
+    {
+      "name": "kpiFaceFailures",
+      "position": { "x": 648, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "Face Match Failures (7d)",
+        "label": "Face Fail (7d)"
+      }
+    },
+    {
+      "name": "kpiFaceSuccessRate",
+      "position": { "x": 960, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "gauge",
+      "properties": {
+        "measure": "Face Match Success Rate %",
+        "targetMin": 0.85,
+        "targetMax": 1.0,
+        "label": "Face Match Success"
+      }
+    },
+    {
+      "name": "chartAlertsBySeverity",
+      "position": { "x": 24, "y": 260, "z": 100, "width": 620, "height": 340 },
+      "visualType": "stackedColumnChart",
+      "properties": {
+        "title": "Anomaly Alerts by Severity (last 30 days)",
+        "xAxis": { "field": "DimDate.Date" },
+        "yAxis": { "measure": "Anomaly Alerts (Total)" },
+        "legend": { "field": "FactAnomalyAlert.Severity" },
+        "colorMap": { "Critical": "#D0021B", "High": "#F5A623", "Medium": "#4A90D9", "Low": "#0FA564" }
+      }
+    },
+    {
+      "name": "tableRecentAlerts",
+      "position": { "x": 660, "y": 260, "z": 100, "width": 596, "height": 340 },
+      "visualType": "table",
+      "properties": {
+        "title": "Recent Alerts (last 20)",
+        "columns": [
+          "FactAnomalyAlert.DetectedAt",
+          "FactAnomalyAlert.RuleKey",
+          "FactAnomalyAlert.Severity",
+          "FactAnomalyAlert.MeasuredValue"
+        ],
+        "sort": { "field": "DetectedAt", "direction": "desc" },
+        "topN": 20,
+        "conditionalFormatting": {
+          "Severity": {
+            "Critical": { "backgroundColor": "#FDECEA" },
+            "High": { "backgroundColor": "#FFF7E5" }
+          }
+        }
+      }
+    },
+    {
+      "name": "chartMTTA",
+      "position": { "x": 24, "y": 620, "z": 100, "width": 616, "height": 80 },
+      "visualType": "kpi",
+      "properties": {
+        "measure": "MTTA (Mean Time To Acknowledge min)",
+        "target": 5,
+        "label": "MTTA (target: 5 min)",
+        "direction": "lowerIsBetter"
+      }
+    },
+    {
+      "name": "chartMTTR",
+      "position": { "x": 660, "y": 620, "z": 100, "width": 596, "height": 80 },
+      "visualType": "kpi",
+      "properties": {
+        "measure": "MTTR (Mean Time To Resolve min)",
+        "target": 30,
+        "label": "MTTR (target: 30 min)",
+        "direction": "lowerIsBetter"
+      }
+    }
+  ]
+}

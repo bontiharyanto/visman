@@ -1,0 +1,220 @@
+-- ============================================================================
+-- VisMan Analytics — DAX Measures Reference
+-- ============================================================================
+-- Full DAX code for measures defined in TMDL semantic model.
+-- Copy-paste ready — use this file to review/edit measures before applying to model.
+-- ============================================================================
+
+-- ┌───────────────────────────────────────────────────────────────────────┐
+-- │  VISITOR METRICS                                                      │
+-- └───────────────────────────────────────────────────────────────────────┘
+
+MEASURE FactVisit[Total Visitors] =
+    DISTINCTCOUNT ( FactVisit[VisitId] )
+
+MEASURE FactVisit[Total Visitors Today] =
+    CALCULATE (
+        [Total Visitors],
+        FactVisit[VisitDate] = TODAY ()
+    )
+
+MEASURE FactVisit[Total Visitors MTD] =
+    CALCULATE (
+        [Total Visitors],
+        DATESMTD ( DimDate[Date] )
+    )
+
+MEASURE FactVisit[Total Visitors YTD] =
+    CALCULATE (
+        [Total Visitors],
+        DATESYTD ( DimDate[Date] )
+    )
+
+MEASURE FactVisit[Visitors YoY %] =
+    VAR CurrentYear = [Total Visitors]
+    VAR PriorYear =
+        CALCULATE (
+            [Total Visitors],
+            SAMEPERIODLASTYEAR ( DimDate[Date] )
+        )
+    RETURN
+        DIVIDE ( CurrentYear - PriorYear, PriorYear )
+
+MEASURE FactVisit[VIP Visitors] =
+    CALCULATE ( [Total Visitors], FactVisit[IsVIP] = TRUE () )
+
+MEASURE FactVisit[VIP Ratio %] =
+    DIVIDE ( [VIP Visitors], [Total Visitors] )
+
+MEASURE FactVisit[Walk-in Visitors] =
+    CALCULATE ( [Total Visitors], FactVisit[CheckInMethod] = "WalkIn" )
+
+MEASURE FactVisit[Pre-registered Visitors] =
+    CALCULATE (
+        [Total Visitors],
+        FactVisit[CheckInMethod] IN { "QR", "Portal" }
+    )
+
+MEASURE FactVisit[Avg Check-in Duration (min)] =
+    AVERAGEX (
+        FILTER (
+            FactVisit,
+            NOT ISBLANK ( FactVisit[ActualDeparture] )
+                && NOT ISBLANK ( FactVisit[ActualArrival] )
+        ),
+        DATEDIFF ( FactVisit[ActualArrival], FactVisit[ActualDeparture], MINUTE )
+    )
+
+MEASURE FactVisit[Median Dwell Time (min)] =
+    MEDIANX (
+        FILTER ( FactVisit, NOT ISBLANK ( FactVisit[ActualDeparture] ) ),
+        DATEDIFF ( FactVisit[ActualArrival], FactVisit[ActualDeparture], MINUTE )
+    )
+
+MEASURE FactVisit[Overdue Check-outs] =
+    /// Still checked-in after 8 hours
+    CALCULATE (
+        [Total Visitors],
+        FactVisit[Status] = "CheckedIn",
+        DATEDIFF ( FactVisit[ActualArrival], NOW (), HOUR ) > 8
+    )
+
+MEASURE FactVisit[Repeat Visitors %] =
+    /// % of unique visitors with >= 2 visits in last 90 days
+    VAR VisitorsWith2Plus =
+        CALCULATE (
+            DISTINCTCOUNT ( DimVisitor[VisitorId] ),
+            FILTER (
+                SUMMARIZE (
+                    FactVisit,
+                    DimVisitor[VisitorId],
+                    "VisitCount", DISTINCTCOUNT ( FactVisit[VisitId] )
+                ),
+                [VisitCount] >= 2
+            ),
+            DATESINPERIOD ( DimDate[Date], TODAY (), -90, DAY )
+        )
+    VAR TotalUniqueVisitors =
+        CALCULATE (
+            DISTINCTCOUNT ( DimVisitor[VisitorId] ),
+            DATESINPERIOD ( DimDate[Date], TODAY (), -90, DAY )
+        )
+    RETURN
+        DIVIDE ( VisitorsWith2Plus, TotalUniqueVisitors )
+
+-- ┌───────────────────────────────────────────────────────────────────────┐
+-- │  SECURITY METRICS                                                     │
+-- └───────────────────────────────────────────────────────────────────────┘
+
+MEASURE FactFaceMatch[Face Match Success Rate %] =
+    DIVIDE (
+        CALCULATE ( COUNTROWS ( FactFaceMatch ), FactFaceMatch[Matched] = TRUE () ),
+        COUNTROWS ( FactFaceMatch )
+    )
+
+MEASURE FactFaceMatch[Face Match Median Confidence] =
+    MEDIAN ( FactFaceMatch[Confidence] )
+
+MEASURE FactFaceMatch[Face Match Failures (7d)] =
+    CALCULATE (
+        COUNTROWS ( FactFaceMatch ),
+        FactFaceMatch[Matched] = FALSE (),
+        DATESINPERIOD ( DimDate[Date], TODAY (), -7, DAY )
+    )
+
+MEASURE FactAnomalyAlert[Blacklist Hits (30d)] =
+    CALCULATE (
+        COUNTROWS ( FactAnomalyAlert ),
+        FactAnomalyAlert[RuleKey] = "BLACKLIST_MATCH",
+        DATESINPERIOD ( DimDate[Date], TODAY (), -30, DAY )
+    )
+
+MEASURE FactAnomalyAlert[Critical Alerts (24h)] =
+    CALCULATE (
+        COUNTROWS ( FactAnomalyAlert ),
+        FactAnomalyAlert[Severity] = "Critical",
+        DATESINPERIOD ( DimDate[Date], TODAY (), -1, DAY )
+    )
+
+MEASURE FactAnomalyAlert[False Positive Rate %] =
+    DIVIDE (
+        CALCULATE (
+            COUNTROWS ( FactAnomalyAlert ),
+            FactAnomalyAlert[IsFalsePositive] = TRUE ()
+        ),
+        COUNTROWS ( FactAnomalyAlert )
+    )
+
+MEASURE FactAnomalyAlert[MTTA (min)] =
+    /// Mean Time To Acknowledge
+    AVERAGEX (
+        FILTER ( FactAnomalyAlert, NOT ISBLANK ( FactAnomalyAlert[AckedAt] ) ),
+        DATEDIFF ( FactAnomalyAlert[DetectedAt], FactAnomalyAlert[AckedAt], MINUTE )
+    )
+
+MEASURE FactAnomalyAlert[MTTR (min)] =
+    /// Mean Time To Resolve
+    AVERAGEX (
+        FILTER ( FactAnomalyAlert, NOT ISBLANK ( FactAnomalyAlert[ResolvedAt] ) ),
+        DATEDIFF ( FactAnomalyAlert[DetectedAt], FactAnomalyAlert[ResolvedAt], MINUTE )
+    )
+
+-- ┌───────────────────────────────────────────────────────────────────────┐
+-- │  BOT METRICS                                                          │
+-- └───────────────────────────────────────────────────────────────────────┘
+
+MEASURE FactBotMessage[Bot Sessions] =
+    DISTINCTCOUNT ( FactBotMessage[SessionId] )
+
+MEASURE FactBotMessage[Bot Messages] =
+    COUNTROWS ( FactBotMessage )
+
+MEASURE FactBotMessage[Bot Handoff Rate %] =
+    DIVIDE (
+        CALCULATE (
+            DISTINCTCOUNT ( FactBotMessage[SessionId] ),
+            RELATED ( DimBotSession[HandoffOccurred] ) = TRUE ()
+        ),
+        DISTINCTCOUNT ( FactBotMessage[SessionId] )
+    )
+
+MEASURE FactBotMessage[Bot Deflection Rate %] =
+    1 - [Bot Handoff Rate %]
+
+MEASURE FactBotMessage[Avg Response Latency (s)] =
+    AVERAGE ( FactBotMessage[LatencyMs] ) / 1000
+
+MEASURE FactBotMessage[LLM Cost Daily (USD)] =
+    /// GPT-4o blended rate ~$0.000015/token
+    SUMX ( FactBotMessage, FactBotMessage[TokensUsed] * 0.000015 )
+
+MEASURE FactBotMessage[LLM Cost MTD (USD)] =
+    CALCULATE ( [LLM Cost Daily (USD)], DATESMTD ( DimDate[Date] ) )
+
+MEASURE FactBotMessage[LLM Cost YTD (USD)] =
+    CALCULATE ( [LLM Cost Daily (USD)], DATESYTD ( DimDate[Date] ) )
+
+-- ┌───────────────────────────────────────────────────────────────────────┐
+-- │  TIME INTELLIGENCE UTILITIES                                          │
+-- └───────────────────────────────────────────────────────────────────────┘
+
+MEASURE FactVisit[Visitors Prior Period] =
+    CALCULATE ( [Total Visitors], DATEADD ( DimDate[Date], -1, MONTH ) )
+
+MEASURE FactVisit[Visitors MoM Δ] =
+    [Total Visitors] - [Visitors Prior Period]
+
+MEASURE FactVisit[Visitors MoM %] =
+    DIVIDE ( [Visitors MoM Δ], [Visitors Prior Period] )
+
+MEASURE FactVisit[Rolling 7d Avg Visitors] =
+    AVERAGEX (
+        DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -7, DAY ),
+        [Total Visitors]
+    )
+
+MEASURE FactVisit[Rolling 30d Avg Visitors] =
+    AVERAGEX (
+        DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -30, DAY ),
+        [Total Visitors]
+    )

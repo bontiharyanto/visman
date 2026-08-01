@@ -1,0 +1,61 @@
+table DimVisitor
+  lineageTag: dim-visitor-001
+
+  column VisitorId
+    dataType: string
+    lineageTag: visitor-pk
+    summarizeBy: none
+    isKey
+    sourceColumn: visman_visitorid
+
+  column FullName
+    dataType: string
+    lineageTag: visitor-fullname
+    summarizeBy: none
+    sourceColumn: visman_fullname
+
+  column Email
+    dataType: string
+    lineageTag: visitor-email
+    summarizeBy: none
+    sourceColumn: visman_email
+
+  column Company
+    dataType: string
+    lineageTag: visitor-company
+    summarizeBy: none
+    sourceColumn: visman_company
+
+  column Nationality
+    dataType: string
+    lineageTag: visitor-nationality
+    summarizeBy: none
+    sourceColumn: visman_nationality
+
+  column PreferredLanguage
+    dataType: string
+    lineageTag: visitor-lang
+    summarizeBy: none
+    sourceColumn: visman_preferredlanguage
+
+  column FaceEnrolled
+    dataType: boolean
+    lineageTag: visitor-face
+    summarizeBy: none
+    sourceColumn: visman_faceenrolled
+
+  column ConsentGiven
+    dataType: boolean
+    lineageTag: visitor-consent
+    summarizeBy: none
+    sourceColumn: visman_consentgiven
+
+  partition DimVisitor-Partition = m
+    mode: import
+    source =
+      let
+        Source = CommonDataService.Database("YOUR-ENV.crm.dynamics.com"),
+        Nav = Source{[Schema="dbo", Item="visman_visitor"]}[Data],
+        SelectCols = Table.SelectColumns(Nav, {"visman_visitorid", "visman_fullname", "visman_email", "visman_company", "visman_nationality", "visman_preferredlanguage", "visman_faceenrolled", "visman_consentgiven"})
+      in
+        SelectCols
