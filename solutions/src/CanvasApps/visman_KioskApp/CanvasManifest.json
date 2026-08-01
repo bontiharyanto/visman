@@ -1,0 +1,55 @@
+{
+  "$schema": "https://schema.canvas.msapp/1.0",
+  "FormatVersion": "1.334",
+  "Properties": {
+    "Id": "visman_kiosk_app_0002",
+    "Name": "VisMan Kiosk (Check-in)",
+    "InternalName": "visman_KioskApp",
+    "Description": "Self-service kiosk application for visitor check-in with face recognition, QR scan, and multi-language support",
+    "Version": "2.0.0",
+    "Publisher": {
+      "UniqueName": "bontiharyanto",
+      "DisplayName": "Bonti Haryanto"
+    },
+    "PrimaryFormFactor": "Tablet",
+    "DesignAppSize": "PortraitTablet",
+    "Orientation": "Portrait",
+    "SizeAndOrientation": {
+      "Width": 1200,
+      "Height": 1920,
+      "EnforceScreenSizeMode": "Legacy",
+      "AllowedOrientations": "Portrait"
+    },
+    "IdleTimeoutMinutes": 3,
+    "AutoLogoutSeconds": 90,
+    "DisableTouchAndMouseGestures": false,
+    "EnableOfflineMode": true
+  },
+  "DataSources": [
+    { "TableLogicalName": "visman_visitor", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_visit", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_host", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_blacklist", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_language_resource", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_email_otp", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_face_enrollment", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_face_match_log", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_setting", "Type": "Dataverse" },
+    { "TableLogicalName": "visman_consent", "Type": "Dataverse" }
+  ],
+  "Connections": {
+    "shared_commondataserviceforapps": { "ConnectionReferenceLogicalName": "visman_DataverseRef" },
+    "shared_office365users": { "ConnectionReferenceLogicalName": "visman_Office365UsersRef" }
+  },
+  "Screens": [
+    { "Name": "ScreenIdle", "Order": 1 },
+    { "Name": "ScreenLanguageSelect", "Order": 2 },
+    { "Name": "ScreenCheckInChoice", "Order": 3 },
+    { "Name": "ScreenScanQR", "Order": 4 },
+    { "Name": "ScreenFaceCapture", "Order": 5 },
+    { "Name": "ScreenWalkInForm", "Order": 6 },
+    { "Name": "ScreenOTPVerify", "Order": 7 },
+    { "Name": "ScreenBadgePrint", "Order": 8 },
+    { "Name": "ScreenGoodbye", "Order": 9 }
+  ]
+}

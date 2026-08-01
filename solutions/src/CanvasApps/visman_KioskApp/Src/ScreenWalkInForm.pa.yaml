@@ -1,0 +1,58 @@
+ScreenWalkInForm As screen:
+  Fill: =RGBA(248, 250, 252, 1)
+  OnVisible: |
+    =ResetIdle();
+    UpdateContext({
+      locName: "",
+      locEmail: "",
+      locPhone: "",
+      locCompany: "",
+      locHostSelected: Blank(),
+      locPurpose: "",
+      locConsent: false,
+      locError: ""
+    });
+
+  # -------------------------------------------------------------------------
+  # Walk-in registration form — skeleton
+  # Full impl: inputs + host lookup + blacklist check + submit → 
+  #             OTP flow (F04) → ScreenOTPVerify
+  # See docs/USER_GUIDE.md § "Kiosk Walk-in Registration"
+  # -------------------------------------------------------------------------
+
+  Children:
+    - lblTitle As label:
+        Text: =T("kiosk_walkin_title")
+        X: =0
+        Y: =80
+        Width: =Parent.Width
+        Height: =80
+        Color: =RGBA(15, 76, 129, 1)
+        Size: =32
+        Weight: =FontWeight.Bold
+        Align: =Align.Center
+
+    - lblPlaceholder As label:
+        Text: |
+          ="🚧 Walk-in Form — Skeleton" & Char(10) & Char(10) & 
+           "Add form inputs (name/email/phone/host/purpose)," & Char(10) &
+           "consent checkbox, blacklist validation, and submit → OTP flow." & Char(10) & Char(10) & 
+           "Pattern: Similar to ReceptionApp/ScreenRegisterVisitor.pa.yaml"
+        X: =40
+        Y: =Parent.Height / 2 - 200
+        Width: =Parent.Width - 80
+        Height: =400
+        Color: =RGBA(80, 90, 100, 1)
+        Size: =20
+        Align: =Align.Center
+
+    - btnBack As button:
+        Text: =T("common_back")
+        X: =60
+        Y: =Parent.Height - 140
+        Width: =200
+        Height: =80
+        Fill: =RGBA(220, 225, 230, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =40
+        OnSelect: =Back()

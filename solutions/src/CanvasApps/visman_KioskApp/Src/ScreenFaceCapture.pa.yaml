@@ -1,0 +1,140 @@
+ScreenFaceCapture As screen:
+  Fill: =RGBA(30, 40, 50, 1)
+  OnVisible: |
+    =ResetIdle();
+    UpdateContext({ locFacePhoto: Blank(), locProcessing: false, locResult: Blank() });
+
+  Children:
+    - lblTitle As label:
+        Text: =T("kiosk_face_title")
+        X: =0
+        Y: =80
+        Width: =Parent.Width
+        Height: =80
+        Color: =RGBA(255, 255, 255, 1)
+        Size: =36
+        Weight: =FontWeight.Bold
+        Align: =Align.Center
+
+    - lblInstructions As label:
+        Text: =T("kiosk_face_instructions")
+        X: =40
+        Y: =180
+        Width: =Parent.Width - 80
+        Height: =80
+        Color: =RGBA(200, 220, 240, 1)
+        Size: =20
+        Align: =Align.Center
+
+    # Camera control
+    - camMain As camera:
+        Camera: =0
+        X: =(Parent.Width - 800) / 2
+        Y: =320
+        Width: =800
+        Height: =800
+        StreamRate: =100
+        Focus: =-1
+        Stream: =locFacePhoto
+
+    # Face-guide overlay (oval frame)
+    - iconFaceGuide As icon:
+        Icon: =Icon.Person
+        X: =(Parent.Width - 300) / 2
+        Y: =570
+        Width: =300
+        Height: =300
+        Color: =RGBA(255, 255, 255, 0.3)
+        Visible: =IsBlank(locFacePhoto)
+
+    - btnCapture As button:
+        Text: =T("kiosk_face_capture_btn")
+        X: =(Parent.Width - 400) / 2
+        Y: =1200
+        Width: =400
+        Height: =100
+        Fill: =RGBA(15, 165, 100, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =50
+        RadiusTopRight: =50
+        RadiusBottomLeft: =50
+        RadiusBottomRight: =50
+        Size: =26
+        Weight: =FontWeight.Bold
+        DisplayMode: =If(locProcessing, DisplayMode.Disabled, DisplayMode.Edit)
+        OnSelect: |
+          =ResetIdle();
+          UpdateContext({ locProcessing: true });
+          UpdateContext({ locFacePhoto: camMain.Stream });
+          Set(gblFlowState, Patch(gblFlowState, {Photo: locFacePhoto}));
+          
+          // Call F16 face verification flow
+          UpdateContext({
+            locResult: F16_FaceVerification.Run(
+              gblFlowState.VisitorId,
+              Substitute(JSON(locFacePhoto, JSONFormat.IncludeBinaryData), """", "")
+            )
+          });
+          
+          UpdateContext({ locProcessing: false });
+          
+          If(locResult.matched && locResult.confidence >= 0.75,
+            // Success — advance to badge print
+            Set(gblFlowState, Patch(gblFlowState, {VisitorId: gblFlowState.VisitorId}));
+            Navigate(ScreenBadgePrint, ScreenTransition.Cover),
+            
+            // Failed — offer retry or fallback
+            Notify(T("kiosk_face_no_match"), NotificationType.Warning, 4000)
+          );
+
+    - spinnerProcessing As image:
+        Image: =SampleImage
+        X: =(Parent.Width - 60) / 2
+        Y: =1350
+        Width: =60
+        Height: =60
+        Visible: =locProcessing
+
+    - lblProcessing As label:
+        Text: =T("kiosk_face_processing")
+        X: =0
+        Y: =1420
+        Width: =Parent.Width
+        Height: =40
+        Color: =RGBA(255, 255, 255, 1)
+        Size: =18
+        Align: =Align.Center
+        Visible: =locProcessing
+
+    - btnBack As button:
+        Text: =T("common_back")
+        X: =60
+        Y: =Parent.Height - 140
+        Width: =200
+        Height: =80
+        Fill: =RGBA(50, 60, 70, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =40
+        RadiusTopRight: =40
+        RadiusBottomLeft: =40
+        RadiusBottomRight: =40
+        OnSelect: =Back()
+
+    - btnSkip As button:
+        Text: =T("kiosk_face_skip")
+        X: =Parent.Width - 320
+        Y: =Parent.Height - 140
+        Width: =260
+        Height: =80
+        Fill: =RGBA(50, 60, 70, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(255, 255, 255, 0.3)
+        BorderThickness: =1
+        RadiusTopLeft: =40
+        RadiusTopRight: =40
+        RadiusBottomLeft: =40
+        RadiusBottomRight: =40
+        OnSelect: |
+          =Navigate(ScreenBadgePrint, ScreenTransition.Cover);

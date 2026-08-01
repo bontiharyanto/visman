@@ -1,0 +1,161 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_TeamsRef" },
+        "api": { "name": "shared_teams" }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_OutlookRef" },
+        "api": { "name": "shared_office365" }
+      },
+      "shared_approvals": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_ApprovalsRef" },
+        "api": { "name": "shared_approvals" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "When_a_row_is_added_or_modified": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 2,
+              "subscriptionRequest/entityname": "visman_visit",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "visman_isvip,statuscode"
+            }
+          }
+        }
+      },
+      "actions": {
+        "Check_isVIP_and_Status": {
+          "type": "If",
+          "expression": {
+            "and": [
+              { "equals": ["@triggerOutputs()?['body/visman_isvip']", true] },
+              { "equals": ["@triggerOutputs()?['body/statuscode']", 1] }
+            ]
+          },
+          "actions": {
+            "Get_Visit_Details": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "GetItem", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_visits",
+                  "recordId": "@triggerOutputs()?['body/visman_visitid']",
+                  "$expand": "visman_VisitorId($select=visman_fullname,visman_company,visman_email),visman_HostId($select=visman_fullname,visman_email,visman_teamsuserid)"
+                }
+              }
+            },
+            "Get_VIP_Approvers": {
+              "type": "OpenApiConnection",
+              "description": "Fetch VIP approval group (dept head + security manager) from visman_setting",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_settings",
+                  "$filter": "visman_key eq 'VIP_APPROVERS'",
+                  "$top": 1
+                }
+              }
+            },
+            "Parse_Approver_List": {
+              "type": "Compose",
+              "inputs": "@split(coalesce(first(outputs('Get_VIP_Approvers')?['body/value'])?['visman_value'], ''), ';')"
+            },
+            "Start_VIP_Approval": {
+              "type": "OpenApiConnectionWebhook",
+              "inputs": {
+                "host": { "connectionName": "shared_approvals", "operationId": "StartAndWaitForAnApproval", "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals" },
+                "parameters": {
+                  "approvalType": "Basic",
+                  "WebhookApprovalCreationInput/title": "VIP Visit Approval Required — @{outputs('Get_Visit_Details')?['body/visman_VisitorId/visman_fullname']}",
+                  "WebhookApprovalCreationInput/assignedTo": "@{outputs('Parse_Approver_List')}",
+                  "WebhookApprovalCreationInput/details": "**VIP Visit Request**\n\n**Visitor:** @{outputs('Get_Visit_Details')?['body/visman_VisitorId/visman_fullname']}\n**Company:** @{outputs('Get_Visit_Details')?['body/visman_VisitorId/visman_company']}\n**Host:** @{outputs('Get_Visit_Details')?['body/visman_HostId/visman_fullname']}\n**Date:** @{formatDateTime(outputs('Get_Visit_Details')?['body/visman_expectedarrival'], 'yyyy-MM-dd HH:mm')}\n**Purpose:** @{outputs('Get_Visit_Details')?['body/visman_purpose']}\n**Escort Level:** VIP (requires C-level approval)",
+                  "WebhookApprovalCreationInput/requestor": "@triggerOutputs()?['body/_createdby_value']"
+                }
+              }
+            },
+            "Route_Approval_Decision": {
+              "type": "Switch",
+              "expression": "@body('Start_VIP_Approval')?['outcome']",
+              "cases": {
+                "Approve": {
+                  "case": "Approve",
+                  "actions": {
+                    "Update_Visit_Approved_VIP": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "UpdateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                        "parameters": {
+                          "entityName": "visman_visits",
+                          "recordId": "@triggerOutputs()?['body/visman_visitid']",
+                          "item/statuscode": 3,
+                          "item/visman_vipapprovaldate": "@utcNow()",
+                          "item/visman_vipapprover": "@{first(body('Start_VIP_Approval')?['responses'])?['responder/email']}"
+                        }
+                      }
+                    },
+                    "Trigger_F06_VIPBadge": {
+                      "type": "Http",
+                      "description": "Trigger F06 - Generate VIP badge (gold + escort assignment)",
+                      "inputs": {
+                        "uri": "@parameters('$authentication').Endpoint/api/v1/flow/trigger/F06",
+                        "method": "POST",
+                        "body": {
+                          "visitId": "@triggerOutputs()?['body/visman_visitid']",
+                          "badgeType": "VIP",
+                          "escortRequired": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Reject": {
+                  "case": "Reject",
+                  "actions": {
+                    "Update_Visit_Rejected": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "UpdateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                        "parameters": {
+                          "entityName": "visman_visits",
+                          "recordId": "@triggerOutputs()?['body/visman_visitid']",
+                          "item/statuscode": 6,
+                          "item/visman_rejectionreason": "VIP approval rejected by @{first(body('Start_VIP_Approval')?['responses'])?['responder/email']}"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "default": { "actions": {} }
+            }
+          },
+          "runAfter": {}
+        }
+      }
+    }
+  }
+}

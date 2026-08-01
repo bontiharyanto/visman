@@ -1,0 +1,69 @@
+ScreenGoodbye As screen:
+  Fill: =RGBA(15, 76, 129, 1)
+  OnVisible: |
+    =ResetIdle();
+    UpdateContext({ locCountdown: 5 });
+
+  Children:
+    - iconThanks As icon:
+        Icon: =Icon.CheckBadge
+        X: =(Parent.Width - 320) / 2
+        Y: =400
+        Width: =320
+        Height: =320
+        Color: =RGBA(15, 220, 150, 1)
+
+    - lblThankYou As label:
+        Text: =T("kiosk_thankyou_title")
+        X: =0
+        Y: =780
+        Width: =Parent.Width
+        Height: =120
+        Color: =RGBA(255, 255, 255, 1)
+        Size: =56
+        Weight: =FontWeight.Bold
+        Align: =Align.Center
+
+    - lblEnjoyVisit As label:
+        Text: =T("kiosk_thankyou_message")
+        X: =40
+        Y: =920
+        Width: =Parent.Width - 80
+        Height: =160
+        Color: =RGBA(200, 220, 240, 1)
+        Size: =28
+        Align: =Align.Center
+
+    - lblHostInfo As label:
+        Text: |
+          =T("kiosk_host_notified") & " " & Coalesce(LookUp(visman_hosts, visman_hostid = LookUp(visman_visits, visman_visitid = gblFlowState.VisitId).'Host Id').visman_fullname, "")
+        X: =40
+        Y: =1120
+        Width: =Parent.Width - 80
+        Height: =80
+        Color: =RGBA(255, 255, 255, 0.9)
+        Size: =22
+        Align: =Align.Center
+
+    - lblAutoReturn As label:
+        Text: ="Returning to start in " & locCountdown & "s..."
+        X: =0
+        Y: =Parent.Height - 200
+        Width: =Parent.Width
+        Height: =40
+        Color: =RGBA(255, 255, 255, 0.6)
+        Size: =18
+        Align: =Align.Center
+
+    - timerReset As timer:
+        Duration: =1000
+        AutoStart: =true
+        Repeat: =true
+        Visible: =false
+        OnTimerEnd: |
+          =UpdateContext({ locCountdown: locCountdown - 1 });
+          If(locCountdown <= 0,
+            // Reset flow state and go home
+            Set(gblFlowState, {StartTime: Blank(), CheckInMethod: "", VisitorId: Blank(), VisitId: Blank(), Photo: Blank(), OTPSentTo: "", BadgePrinted: false});
+            Navigate(ScreenIdle, ScreenTransition.Fade)
+          )

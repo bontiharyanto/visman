@@ -1,0 +1,63 @@
+ScreenOTPVerify As screen:
+  Fill: =RGBA(248, 250, 252, 1)
+  OnVisible: |
+    =ResetIdle();
+    UpdateContext({
+      locOTPInput: "",
+      locAttempts: 0,
+      locError: "",
+      locCanResend: false,
+      locResendCountdown: 30
+    });
+
+  # -------------------------------------------------------------------------
+  # OTP Verification — skeleton
+  # Full impl: 6-digit input, verify against visman_email_otps (SHA256 compare),
+  #            track attempts (max 3), resend button (throttled)
+  # -------------------------------------------------------------------------
+
+  Children:
+    - lblTitle As label:
+        Text: =T("kiosk_otp_title")
+        X: =0
+        Y: =120
+        Width: =Parent.Width
+        Height: =80
+        Color: =RGBA(15, 76, 129, 1)
+        Size: =36
+        Weight: =FontWeight.Bold
+        Align: =Align.Center
+
+    - lblEmailSent As label:
+        Text: |
+          =T("kiosk_otp_sent") & " " & gblFlowState.OTPSentTo
+        X: =40
+        Y: =220
+        Width: =Parent.Width - 80
+        Height: =60
+        Color: =RGBA(80, 90, 100, 1)
+        Size: =20
+        Align: =Align.Center
+
+    - lblPlaceholder As label:
+        Text: |
+          ="🚧 OTP Verify — Skeleton" & Char(10) & 
+           "Add 6-digit OTP input control (or 6 individual text inputs)"
+        X: =0
+        Y: =Parent.Height / 2 - 100
+        Width: =Parent.Width
+        Height: =200
+        Color: =RGBA(120, 130, 140, 1)
+        Size: =20
+        Align: =Align.Center
+
+    - btnBack As button:
+        Text: =T("common_back")
+        X: =60
+        Y: =Parent.Height - 140
+        Width: =200
+        Height: =80
+        Fill: =RGBA(220, 225, 230, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =40
+        OnSelect: =Back()

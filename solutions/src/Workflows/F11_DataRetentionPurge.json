@@ -1,0 +1,198 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "Nightly_Retention_Purge": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "2026-01-01T02:00:00Z",
+            "timeZone": "SE Asia Standard Time",
+            "schedule": {
+              "hours": ["02"],
+              "minutes": [0]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_Retention_Settings": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_settings",
+              "$filter": "startswith(visman_key, 'RETENTION_')",
+              "$top": 20
+            }
+          }
+        },
+        "Compute_Cutoff_Dates": {
+          "type": "Compose",
+          "inputs": {
+            "visit_cutoff": "@{addDays(utcNow(), -365)}",
+            "log_cutoff": "@{addDays(utcNow(), -730)}",
+            "face_cutoff": "@{addDays(utcNow(), -90)}",
+            "otp_cutoff": "@{addDays(utcNow(), -1)}",
+            "botmsg_cutoff": "@{addDays(utcNow(), -180)}"
+          },
+          "runAfter": { "Get_Retention_Settings": ["Succeeded"] }
+        },
+        "Purge_Expired_OTPs": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_email_otps",
+              "$filter": "visman_expiresat lt @{outputs('Compute_Cutoff_Dates')['otp_cutoff']}",
+              "$top": 5000
+            }
+          },
+          "runAfter": { "Compute_Cutoff_Dates": ["Succeeded"] }
+        },
+        "Delete_OTPs": {
+          "type": "Foreach",
+          "foreach": "@outputs('Purge_Expired_OTPs')?['body/value']",
+          "actions": {
+            "Delete_OTP_Row": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "DeleteRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_email_otps",
+                  "recordId": "@items('Delete_OTPs')?['visman_email_otpid']"
+                }
+              }
+            }
+          },
+          "runAfter": { "Purge_Expired_OTPs": ["Succeeded"] },
+          "runtimeConfiguration": { "concurrency": { "repetitions": 20 } }
+        },
+        "Anonymize_Old_Face_Enrollments": {
+          "type": "OpenApiConnection",
+          "description": "For expired biometric data — set visman_faceembedding to null, keep audit record",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_face_enrollments",
+              "$filter": "visman_lastuseddate lt @{outputs('Compute_Cutoff_Dates')['face_cutoff']} and statuscode eq 1",
+              "$top": 1000
+            }
+          },
+          "runAfter": { "Delete_OTPs": ["Succeeded", "Failed"] }
+        },
+        "Anonymize_Face_Rows": {
+          "type": "Foreach",
+          "foreach": "@outputs('Anonymize_Old_Face_Enrollments')?['body/value']",
+          "actions": {
+            "Update_Face_Anonymized": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "UpdateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_face_enrollments",
+                  "recordId": "@items('Anonymize_Face_Rows')?['visman_face_enrollmentid']",
+                  "item/visman_faceembedding": null,
+                  "item/visman_faceimageurl": null,
+                  "item/statuscode": 2,
+                  "item/visman_anonymizeddate": "@utcNow()"
+                }
+              }
+            }
+          },
+          "runAfter": { "Anonymize_Old_Face_Enrollments": ["Succeeded"] },
+          "runtimeConfiguration": { "concurrency": { "repetitions": 10 } }
+        },
+        "Purge_Old_Logs": {
+          "type": "OpenApiConnection",
+          "description": "Delete visman_log rows older than log_cutoff (default 2 years)",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_logs",
+              "$filter": "visman_timestamp lt @{outputs('Compute_Cutoff_Dates')['log_cutoff']}",
+              "$top": 5000
+            }
+          },
+          "runAfter": { "Anonymize_Face_Rows": ["Succeeded", "Failed"] }
+        },
+        "Delete_Log_Rows": {
+          "type": "Foreach",
+          "foreach": "@outputs('Purge_Old_Logs')?['body/value']",
+          "actions": {
+            "Delete_Log": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "DeleteRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_logs",
+                  "recordId": "@items('Delete_Log_Rows')?['visman_logid']"
+                }
+              }
+            }
+          },
+          "runAfter": { "Purge_Old_Logs": ["Succeeded"] },
+          "runtimeConfiguration": { "concurrency": { "repetitions": 50 } }
+        },
+        "Purge_Old_Bot_Messages": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_bot_messages",
+              "$filter": "visman_timestamp lt @{outputs('Compute_Cutoff_Dates')['botmsg_cutoff']}",
+              "$top": 5000
+            }
+          },
+          "runAfter": { "Delete_Log_Rows": ["Succeeded", "Failed"] }
+        },
+        "Delete_Bot_Messages": {
+          "type": "Foreach",
+          "foreach": "@outputs('Purge_Old_Bot_Messages')?['body/value']",
+          "actions": {
+            "Delete_Bot_Msg": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "DeleteRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_bot_messages",
+                  "recordId": "@items('Delete_Bot_Messages')?['visman_bot_messageid']"
+                }
+              }
+            }
+          },
+          "runAfter": { "Purge_Old_Bot_Messages": ["Succeeded"] },
+          "runtimeConfiguration": { "concurrency": { "repetitions": 30 } }
+        },
+        "Log_Retention_Run": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_logs",
+              "item/visman_action": "RETENTION_RUN",
+              "item/visman_severity": "Info",
+              "item/visman_timestamp": "@utcNow()",
+              "item/visman_details": "@{concat('Retention purge complete. OTPs=', length(coalesce(outputs('Purge_Expired_OTPs')?['body/value'], createArray())), ' Face-anon=', length(coalesce(outputs('Anonymize_Old_Face_Enrollments')?['body/value'], createArray())), ' Logs=', length(coalesce(outputs('Purge_Old_Logs')?['body/value'], createArray())), ' BotMsgs=', length(coalesce(outputs('Purge_Old_Bot_Messages')?['body/value'], createArray())))}"
+            }
+          },
+          "runAfter": { "Delete_Bot_Messages": ["Succeeded", "Failed"] }
+        }
+      }
+    }
+  }
+}

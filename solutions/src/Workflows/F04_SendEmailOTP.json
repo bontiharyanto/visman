@@ -1,0 +1,115 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_OutlookRef" },
+        "api": { "name": "shared_office365" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "Send_OTP_Manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "email": { "type": "string", "title": "Email address" },
+                "purpose": { "type": "string", "title": "Purpose (registration/checkin)" }
+              },
+              "required": ["email", "purpose"]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Generate_OTP": {
+          "type": "Compose",
+          "inputs": "@{substring(replace(guid(),'-',''), 0, 6)}",
+          "description": "Generate 6-digit OTP (in production use secure random from Key Vault)"
+        },
+        "Set_Expiry": {
+          "type": "Compose",
+          "inputs": "@{addMinutes(utcNow(), 10)}"
+        },
+        "Hash_OTP": {
+          "type": "Compose",
+          "description": "SHA256 hash of OTP for storage (never store plaintext)",
+          "inputs": "@{base64(sha256(concat(outputs('Generate_OTP'), triggerBody()?['email'])))}"
+        },
+        "Store_OTP_Record": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_email_otps",
+              "item/visman_email": "@triggerBody()?['email']",
+              "item/visman_codehash": "@outputs('Hash_OTP')",
+              "item/visman_purpose": "@triggerBody()?['purpose']",
+              "item/visman_expiresat": "@outputs('Set_Expiry')",
+              "item/visman_attempts": 0,
+              "item/statuscode": 1
+            }
+          },
+          "runAfter": {
+            "Generate_OTP": ["Succeeded"],
+            "Set_Expiry": ["Succeeded"],
+            "Hash_OTP": ["Succeeded"]
+          }
+        },
+        "Send_OTP_Email": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_office365", "operationId": "SendEmailV2", "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365" },
+            "parameters": {
+              "emailMessage/To": "@triggerBody()?['email']",
+              "emailMessage/Subject": "VisMan — Your One-Time Password",
+              "emailMessage/Body": "<html><body style='font-family:Segoe UI, sans-serif;'><div style='max-width:500px;margin:0 auto;padding:24px;border:1px solid #e0e0e0;border-radius:8px;'><h2 style='color:#0078D4;'>Your VisMan OTP Code</h2><p>Use this code to verify your identity:</p><div style='font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;background:#f0f8ff;border-radius:4px;text-align:center;'>@{outputs('Generate_OTP')}</div><p style='margin-top:16px;color:#666;font-size:14px;'>This code expires in <strong>10 minutes</strong>. Do not share this code with anyone.</p><p style='color:#666;font-size:12px;margin-top:24px;'>Purpose: @{triggerBody()?['purpose']} | Sent at @{formatDateTime(utcNow(), 'yyyy-MM-dd HH:mm')} UTC</p></div></body></html>",
+              "emailMessage/Importance": "High"
+            }
+          },
+          "runAfter": { "Store_OTP_Record": ["Succeeded"] }
+        },
+        "Respond_Success": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "success": true,
+              "otpId": "@outputs('Store_OTP_Record')?['body/visman_email_otpid']",
+              "expiresAt": "@outputs('Set_Expiry')",
+              "message": "OTP sent to email"
+            }
+          },
+          "runAfter": { "Send_OTP_Email": ["Succeeded"] }
+        },
+        "Respond_Failure": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 500,
+            "body": {
+              "success": false,
+              "error": "Failed to send OTP email"
+            }
+          },
+          "runAfter": { "Send_OTP_Email": ["Failed", "TimedOut"] }
+        }
+      }
+    }
+  }
+}

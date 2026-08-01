@@ -1,0 +1,164 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_cognitiveservicescomputervision": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_FaceApiRef" },
+        "api": { "name": "shared_cognitiveservicescomputervision" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "Face_Verification_Request": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "visitorId": { "type": "string" },
+                "imageBase64": { "type": "string" },
+                "requireLiveness": { "type": "boolean", "default": true }
+              },
+              "required": ["visitorId", "imageBase64"]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_Enrollment": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_face_enrollments",
+              "$filter": "_visman_visitorid_value eq @{triggerBody()?['visitorId']} and statuscode eq 1",
+              "$select": "visman_faceid,visman_faceembedding,visman_consentaccepted",
+              "$top": 1
+            }
+          }
+        },
+        "Check_Enrollment_Exists": {
+          "type": "If",
+          "expression": {
+            "and": [
+              { "greater": ["@length(coalesce(outputs('Get_Enrollment')?['body/value'], createArray()))", 0] },
+              { "equals": ["@first(outputs('Get_Enrollment')?['body/value'])?['visman_consentaccepted']", true] }
+            ]
+          },
+          "actions": {
+            "Detect_Face": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_cognitiveservicescomputervision", "operationId": "DetectFace", "apiId": "/providers/Microsoft.PowerApps/apis/shared_cognitiveservicescomputervision" },
+                "parameters": {
+                  "image": "@base64ToBinary(triggerBody()?['imageBase64'])",
+                  "returnFaceId": true,
+                  "returnFaceLandmarks": false,
+                  "returnFaceAttributes": "qualityForRecognition",
+                  "detectionModel": "detection_03",
+                  "recognitionModel": "recognition_04"
+                }
+              }
+            },
+            "Check_Face_Quality": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  { "equals": ["@length(coalesce(body('Detect_Face'), createArray()))", 0] },
+                  { "equals": ["@first(body('Detect_Face'))?['faceAttributes/qualityForRecognition']", "low"] }
+                ]
+              },
+              "actions": {
+                "Respond_LowQuality": {
+                  "type": "Response",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "success": false,
+                      "matched": false,
+                      "reason": "LOW_QUALITY_IMAGE",
+                      "guidance": "Please face the camera directly with good lighting and remove glasses/hats."
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Verify_Face": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": { "connectionName": "shared_cognitiveservicescomputervision", "operationId": "VerifyFaceToFace", "apiId": "/providers/Microsoft.PowerApps/apis/shared_cognitiveservicescomputervision" },
+                      "parameters": {
+                        "body/faceId1": "@first(body('Detect_Face'))?['faceId']",
+                        "body/faceId2": "@first(outputs('Get_Enrollment')?['body/value'])?['visman_faceid']"
+                      }
+                    }
+                  },
+                  "Log_Match_Attempt": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                      "parameters": {
+                        "entityName": "visman_face_match_logs",
+                        "item/visman_visitorid@odata.bind": "/visman_visitors(@{triggerBody()?['visitorId']})",
+                        "item/visman_confidence": "@body('Verify_Face')?['confidence']",
+                        "item/visman_matched": "@body('Verify_Face')?['isIdentical']",
+                        "item/visman_timestamp": "@utcNow()",
+                        "item/visman_faceidprobe": "@first(body('Detect_Face'))?['faceId']",
+                        "item/visman_reason": "@if(body('Verify_Face')?['isIdentical'], 'MATCH', 'NO_MATCH')"
+                      }
+                    },
+                    "runAfter": { "Verify_Face": ["Succeeded", "Failed"] }
+                  },
+                  "Respond_Match_Result": {
+                    "type": "Response",
+                    "inputs": {
+                      "statusCode": 200,
+                      "body": {
+                        "success": true,
+                        "matched": "@body('Verify_Face')?['isIdentical']",
+                        "confidence": "@body('Verify_Face')?['confidence']",
+                        "threshold": 0.75,
+                        "faceMatchLogId": "@outputs('Log_Match_Attempt')?['body/visman_face_match_logid']"
+                      }
+                    },
+                    "runAfter": { "Log_Match_Attempt": ["Succeeded"] }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Respond_NotEnrolled": {
+                "type": "Response",
+                "inputs": {
+                  "statusCode": 200,
+                  "body": {
+                    "success": false,
+                    "matched": false,
+                    "reason": "NOT_ENROLLED_OR_NO_CONSENT",
+                    "guidance": "Visitor is not enrolled or has not accepted biometric consent."
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": { "Get_Enrollment": ["Succeeded"] }
+        }
+      }
+    }
+  }
+}

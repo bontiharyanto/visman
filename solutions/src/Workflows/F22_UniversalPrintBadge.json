@@ -1,0 +1,172 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_universalprint": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_UniversalPrintRef" },
+        "api": { "name": "shared_universalprint" }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_OutlookRef" },
+        "api": { "name": "shared_office365" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "Badge_Print_Requested": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "visitId": { "type": "string" },
+                "badgeType": { "type": "string", "enum": ["Standard", "VIP", "Contractor", "Guest"] },
+                "printerId": { "type": "string" },
+                "copies": { "type": "integer", "default": 1 }
+              },
+              "required": ["visitId", "badgeType", "printerId"]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_Visit_Full": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "GetItem", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_visits",
+              "recordId": "@triggerBody()?['visitId']",
+              "$expand": "visman_VisitorId,visman_HostId"
+            }
+          }
+        },
+        "Create_Print_Job_Record": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_print_jobs",
+              "item/visman_visitid@odata.bind": "/visman_visits(@{triggerBody()?['visitId']})",
+              "item/visman_printerid": "@triggerBody()?['printerId']",
+              "item/visman_badgetype": "@triggerBody()?['badgeType']",
+              "item/visman_status": 1,
+              "item/visman_createdon": "@utcNow()",
+              "item/visman_copies": "@coalesce(triggerBody()?['copies'], 1)",
+              "item/visman_attempts": 0
+            }
+          },
+          "runAfter": { "Get_Visit_Full": ["Succeeded"] }
+        },
+        "Try_Print": {
+          "type": "Scope",
+          "actions": {
+            "Compose_Print_Payload": {
+              "type": "Compose",
+              "inputs": {
+                "documentType": "application/pdf",
+                "documentName": "@{concat('Badge_', outputs('Get_Visit_Full')?['body/visman_VisitorId/visman_fullname'], '.pdf')}",
+                "content": "PDF_CONTENT_BASE64_PLACEHOLDER",
+                "printerId": "@triggerBody()?['printerId']",
+                "copies": "@coalesce(triggerBody()?['copies'], 1)"
+              }
+            },
+            "Submit_Print_Job": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_universalprint", "operationId": "SubmitPrintJob", "apiId": "/providers/Microsoft.PowerApps/apis/shared_universalprint" },
+                "parameters": {
+                  "printerId": "@triggerBody()?['printerId']",
+                  "documentName": "@outputs('Compose_Print_Payload')?['documentName']",
+                  "contentType": "application/pdf",
+                  "content": "@outputs('Compose_Print_Payload')?['content']"
+                }
+              },
+              "runtimeConfiguration": {
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 3,
+                  "interval": "PT10S",
+                  "minimumInterval": "PT5S",
+                  "maximumInterval": "PT1M"
+                }
+              }
+            },
+            "Update_Print_Job_Success": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "UpdateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_print_jobs",
+                  "recordId": "@outputs('Create_Print_Job_Record')?['body/visman_print_jobid']",
+                  "item/visman_status": 3,
+                  "item/visman_completedon": "@utcNow()",
+                  "item/visman_printjobid": "@body('Submit_Print_Job')?['id']"
+                }
+              },
+              "runAfter": { "Submit_Print_Job": ["Succeeded"] }
+            }
+          }
+        },
+        "Handle_Print_Failure": {
+          "type": "Scope",
+          "actions": {
+            "Update_Print_Job_Failed": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "UpdateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                "parameters": {
+                  "entityName": "visman_print_jobs",
+                  "recordId": "@outputs('Create_Print_Job_Record')?['body/visman_print_jobid']",
+                  "item/visman_status": 4,
+                  "item/visman_errormessage": "@{coalesce(body('Submit_Print_Job')?['error/message'], 'Print submission failed')}"
+                }
+              }
+            },
+            "Notify_Reception_Failure": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": { "connectionName": "shared_office365", "operationId": "SendEmailV2", "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365" },
+                "parameters": {
+                  "emailMessage/To": "reception@example.com",
+                  "emailMessage/Subject": "⚠️ Badge Print Failed — @{outputs('Get_Visit_Full')?['body/visman_VisitorId/visman_fullname']}",
+                  "emailMessage/Body": "Badge print failed for visit @{triggerBody()?['visitId']}. Please print manually or check the printer.\n\nPrint job ID: @{outputs('Create_Print_Job_Record')?['body/visman_print_jobid']}\nError: @{coalesce(body('Submit_Print_Job')?['error/message'], 'Unknown error')}",
+                  "emailMessage/Importance": "High"
+                }
+              }
+            }
+          },
+          "runAfter": { "Try_Print": ["Failed", "TimedOut"] }
+        },
+        "Respond_Result": {
+          "type": "Response",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "printJobRecordId": "@outputs('Create_Print_Job_Record')?['body/visman_print_jobid']",
+              "success": "@equals(actions('Try_Print')?['status'], 'Succeeded')",
+              "printJobId": "@body('Submit_Print_Job')?['id']"
+            }
+          },
+          "runAfter": {
+            "Try_Print": ["Succeeded", "Failed", "TimedOut"],
+            "Handle_Print_Failure": ["Succeeded", "Skipped"]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "Every_15_Minutes_Anomaly_Scan": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Minute",
+            "interval": 15
+          }
+        }
+      },
+      "actions": {
+        "Get_Active_Rules": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_anomaly_rules",
+              "$filter": "statuscode eq 1",
+              "$select": "visman_rulename,visman_rulekey,visman_thresholdvalue,visman_windowminutes,visman_severity,visman_actionflowid"
+            }
+          }
+        },
+        "Foreach_Rule": {
+          "type": "Foreach",
+          "foreach": "@outputs('Get_Active_Rules')?['body/value']",
+          "actions": {
+            "Compute_Window_Start": {
+              "type": "Compose",
+              "inputs": "@{addMinutes(utcNow(), mul(-1, coalesce(items('Foreach_Rule')?['visman_windowminutes'], 60)))}"
+            },
+            "Evaluate_Rule": {
+              "type": "Switch",
+              "expression": "@items('Foreach_Rule')?['visman_rulekey']",
+              "cases": {
+                "AFTER_HOURS_ATTEMPTS": {
+                  "case": "AFTER_HOURS_ATTEMPTS",
+                  "actions": {
+                    "Query_After_Hours": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                        "parameters": {
+                          "entityName": "visman_visits",
+                          "$filter": "visman_actualarrival ge @{outputs('Compute_Window_Start')} and (hour(visman_actualarrival) lt 6 or hour(visman_actualarrival) ge 22)",
+                          "$select": "visman_visitid,visman_actualarrival,_visman_visitorid_value",
+                          "$count": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "MULTIPLE_FACE_FAILURES": {
+                  "case": "MULTIPLE_FACE_FAILURES",
+                  "actions": {
+                    "Query_Face_Failures": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                        "parameters": {
+                          "entityName": "visman_face_match_logs",
+                          "$filter": "visman_matched eq false and visman_timestamp ge @{outputs('Compute_Window_Start')}",
+                          "$count": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "SPIKE_VISITORS": {
+                  "case": "SPIKE_VISITORS",
+                  "actions": {
+                    "Query_Recent_Visits": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                        "parameters": {
+                          "entityName": "visman_visits",
+                          "$filter": "visman_actualarrival ge @{outputs('Compute_Window_Start')}",
+                          "$count": true
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "default": { "actions": {} }
+            },
+            "Check_Threshold_Exceeded": {
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@coalesce(outputs('Query_After_Hours')?['body/@odata.count'], outputs('Query_Face_Failures')?['body/@odata.count'], outputs('Query_Recent_Visits')?['body/@odata.count'], 0)",
+                  "@items('Foreach_Rule')?['visman_thresholdvalue']"
+                ]
+              },
+              "actions": {
+                "Create_Anomaly_Alert": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+                    "parameters": {
+                      "entityName": "visman_anomaly_alerts",
+                      "item/visman_ruleid@odata.bind": "/visman_anomaly_rules(@{items('Foreach_Rule')?['visman_anomaly_ruleid']})",
+                      "item/visman_detectedat": "@utcNow()",
+                      "item/visman_severity": "@items('Foreach_Rule')?['visman_severity']",
+                      "item/visman_measuredvalue": "@coalesce(outputs('Query_After_Hours')?['body/@odata.count'], outputs('Query_Face_Failures')?['body/@odata.count'], outputs('Query_Recent_Visits')?['body/@odata.count'], 0)",
+                      "item/visman_thresholdvalue": "@items('Foreach_Rule')?['visman_thresholdvalue']",
+                      "item/visman_windowstart": "@outputs('Compute_Window_Start')",
+                      "item/visman_windowend": "@utcNow()",
+                      "item/statuscode": 1
+                    }
+                  }
+                },
+                "Trigger_Action_Flow": {
+                  "type": "Http",
+                  "inputs": {
+                    "uri": "@{concat(parameters('$authentication').Endpoint, '/api/v1/flow/trigger/', items('Foreach_Rule')?['visman_actionflowid'])}",
+                    "method": "POST",
+                    "body": {
+                      "alertId": "@outputs('Create_Anomaly_Alert')?['body/visman_anomaly_alertid']",
+                      "ruleKey": "@items('Foreach_Rule')?['visman_rulekey']",
+                      "severity": "@items('Foreach_Rule')?['visman_severity']"
+                    }
+                  },
+                  "runAfter": { "Create_Anomaly_Alert": ["Succeeded"] }
+                }
+              },
+              "runAfter": { "Evaluate_Rule": ["Succeeded"] }
+            }
+          },
+          "runAfter": { "Get_Active_Rules": ["Succeeded"] },
+          "runtimeConfiguration": {
+            "concurrency": { "repetitions": 5 }
+          }
+        }
+      }
+    }
+  }
+}

@@ -10,30 +10,31 @@ Folder ini berisi **JSON definitions** untuk 34 cloud flows (F01-F34) sebagai su
 |----|------|---------|--------|
 | **F01** | [NotifyHostVisitorArrived](./F01_NotifyHostVisitorArrived.json) | Dataverse: Visit.status = CheckedIn | ✅ Full template |
 | **F02** | [GenerateQRCode](./F02_GenerateQRCode.json) | Instant (PowerApp trigger) | ✅ Full template |
-| F03 | VIPApproval | Dataverse: Visit.isVIP = true | 📝 Skeleton (see F05 as reference) |
-| F04 | AutoCheckout | Recurrent (hourly) | 📝 Skeleton |
+| **F03** | [VIPApproval](./F03_VIPApproval.json) | Dataverse: Visit.isVIP = true | ✅ Full template |
+| **F04** | [SendEmailOTP](./F04_SendEmailOTP.json) | HTTP (button trigger from apps) | ✅ Full template |
 | **F05** | [PreRegistrationApproval](./F05_PreRegistrationApproval.json) | Dataverse: Visit created | ✅ Full template |
-| F06 | DailySummary | Recurrent (daily 6PM) | 📝 Skeleton |
+| **F06** | [AnomalyDetection](./F06_AnomalyDetection.json) | Recurrent (15 min) | ✅ Full template |
 | F07 | ReminderVisitTomorrow | Recurrent (daily 4PM) | 📝 Skeleton |
 
 ### v1.1 Flows
 
 | ID | Nama | Trigger | Status |
 |----|------|---------|--------|
-| F08 | BlacklistAlert | HTTP from F05 | 📝 Skeleton |
-| F09 | EmailOTP | HTTP from Portal | 📝 Skeleton |
+| **F08** | [BlacklistAlert](./F08_BlacklistAlert.json) | HTTP from F05 | ✅ Full template |
+| F09 | EmailOTP (portal-specific) | HTTP from Portal | 📝 Skeleton |
 | F10 | PortalRegistration | HTTP from Portal | 📝 Skeleton |
+| **F11** | [DataRetentionPurge](./F11_DataRetentionPurge.json) | Recurrent (daily 2AM SGT) | ✅ Full template |
 
 ### v1.2 Face Recognition Flows
 
 | ID | Nama | Trigger | Status |
 |----|------|---------|--------|
-| F11 | CreateFacePerson | HTTP | 📝 Skeleton |
+| ~~F11~~ | (Moved to v1.1) DataRetentionPurge | Recurrent (daily 2AM) | ✅ Full template above |
 | F12 | AddFace | HTTP | 📝 Skeleton |
 | F13 | TrainFaceModel | HTTP | 📝 Skeleton |
 | F14 | GenerateConsentPDF | HTTP | 📝 Skeleton |
 | F15 | CheckLiveness | HTTP | 📝 Skeleton |
-| F16 | IdentifyFace | HTTP | 📝 Skeleton |
+| **F16** | [FaceVerification](./F16_FaceVerification.json) | HTTP from Kiosk/Reception | ✅ Full template |
 | F17 | DeleteFacePerson | HTTP | 📝 Skeleton |
 | F18 | AutoDeleteExpiredEnrollments | Recurrent (daily) | 📝 Skeleton |
 
@@ -49,7 +50,7 @@ Folder ini berisi **JSON definitions** untuk 34 cloud flows (F01-F34) sebagai su
 
 | ID | Nama | Trigger | Status |
 |----|------|---------|--------|
-| F22 | RuleEvaluator5Min | Recurrent (5 min) | 📝 Skeleton |
+| **F22** | [UniversalPrintBadge](./F22_UniversalPrintBadge.json) | HTTP from Kiosk/Reception | ✅ Full template |
 | F23 | MLDetectionHourly | Recurrent (hourly) | 📝 Skeleton |
 | F24 | RuleEvaluatorHourly | Recurrent (hourly) | 📝 Skeleton |
 | F25 | AlertDelivery | HTTP from F22/F23/F24 | 📝 Skeleton |
@@ -60,7 +61,7 @@ Folder ini berisi **JSON definitions** untuk 34 cloud flows (F01-F34) sebagai su
 
 | ID | Nama | Trigger | Status |
 |----|------|---------|--------|
-| F28 | CreateVisitFromBot | HTTP from Copilot Studio | 📝 Skeleton |
+| **F28** | [CopilotBotOrchestrator](./F28_CopilotBotOrchestrator.json) | HTTP from Copilot Studio (bot messages) | ✅ Full template |
 | F29 | EmergencyDispatch | HTTP from Bot/Voice | 📝 Skeleton |
 | F30 | BotHandoffOrchestrator | HTTP | 📝 Skeleton |
 | F31 | WhatsAppInboundHandler | HTTP webhook from Twilio | 📝 Skeleton |

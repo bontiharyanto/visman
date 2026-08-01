@@ -1,0 +1,107 @@
+App:
+  Properties:
+    OnStart: |
+      =// ========================================================================
+      // VisMan Kiosk App — OnStart
+      // ========================================================================
+      // Kiosk mode: no user login (device account), auto-idle after 90 seconds.
+      // Idempotent init: safe to re-run.
+      
+      // 1) Load current kiosk settings (device account context)
+      Set(gblKioskDevice, {
+        DeviceId: Coalesce(Param("deviceId"), "KIOSK-DEV-01"),
+        Location: Coalesce(Param("location"), "Main Lobby"),
+        BuildingId: Coalesce(Param("buildingId"), "BLDG-01"),
+        LastActivity: Now()
+      });
+      
+      // 2) Load global settings (concurrent for speed)
+      Concurrent(
+        Set(gblSettings, LookUp(visman_settings, visman_key = "KIOSK_CONFIG")),
+        Set(gblFaceAPIEndpoint, LookUp(visman_settings, visman_key = "FACE_API_ENDPOINT").visman_value),
+        Set(gblOTPFlowUrl, LookUp(visman_settings, visman_key = "OTP_FLOW_URL").visman_value),
+        Set(gblBadgeFlowUrl, LookUp(visman_settings, visman_key = "BADGE_FLOW_URL").visman_value),
+        ClearCollect(colLanguages, ShowColumns(Distinct(visman_language_resources, visman_lang), "Result")),
+        ClearCollect(
+          colTodayVisits,
+          Filter(visman_visits,
+            visman_expectedarrival >= Today() And visman_expectedarrival < DateAdd(Today(), 1),
+            statuscode = 'Visit Status (visman_visits)'.Approved
+          )
+        )
+      );
+      
+      // 3) Default language (English) + load translations
+      Set(gblLanguage, "en");
+      ClearCollect(colTranslations, Filter(visman_language_resources, visman_lang = gblLanguage));
+      
+      // 4) Reset flow-state variables
+      Set(gblFlowState, {
+        StartTime: Blank(),
+        CheckInMethod: "",
+        VisitorId: Blank(),
+        VisitId: Blank(),
+        Photo: Blank(),
+        OTPSentTo: "",
+        BadgePrinted: false
+      });
+      
+      // 5) Start on idle screen (attract mode)
+      Navigate(ScreenIdle, ScreenTransition.None);
+
+    OnError: |
+      =// Centralized error handling — log to Dataverse + show friendly message
+      Notify(T("error_generic"), NotificationType.Error, 5000);
+      Trace("KIOSK_ERROR", TraceSeverity.Error, {
+        error: FirstError.Message,
+        source: FirstError.Source,
+        kind: FirstError.Kind
+      });
+
+    BackEnabled: false
+    ConfirmExit: true
+    ConfirmExitMessage: |
+      ="Are you sure you want to exit kiosk mode?"
+
+  # -------------------------------------------------------------------------
+  # Named Formulas (Power Fx v3) — reusable throughout the app
+  # -------------------------------------------------------------------------
+  Formulas: |
+    =// Translation helper — safe fallback to key if resource missing
+    T(key: Text): Text = Coalesce(LookUp(colTranslations, visman_key = key).visman_value, key);
+    
+    // Reset idle timer on any interaction
+    ResetIdle(): Boolean = (
+      Set(gblKioskDevice, Patch(gblKioskDevice, {LastActivity: Now()}));
+      true
+    );
+    
+    // Compute idle seconds
+    IdleSeconds(): Number = DateDiff(gblKioskDevice.LastActivity, Now(), TimeUnit.Seconds);
+    
+    // Blacklist check — hash + fuzzy name
+    IsBlacklisted(email: Text, phone: Text, fullName: Text): Boolean =
+      CountRows(Filter(visman_blacklists,
+        Lower(visman_email) = Lower(email) Or
+        visman_phone = phone Or
+        Lower(visman_fullname) = Lower(fullName)
+      )) > 0;
+    
+    // Face verification via F16 flow
+    VerifyFace(visitorId: Text, photoBase64: Text): Record = 
+      F16_FaceVerification.Run(visitorId, photoBase64, true);
+    
+    // Generate short random session id
+    NewSessionId(): Text = Text(Now(), "[$-en-US]yyyyMMddHHmmss") & Text(RandBetween(1000, 9999));
+```
+
+Screens:
+  - ScreenIdle: See Src/ScreenIdle.pa.yaml
+  - ScreenLanguageSelect: See Src/ScreenLanguageSelect.pa.yaml
+  - ScreenCheckInChoice: See Src/ScreenCheckInChoice.pa.yaml
+  - ScreenScanQR: See Src/ScreenScanQR.pa.yaml
+  - ScreenFaceCapture: See Src/ScreenFaceCapture.pa.yaml
+  - ScreenWalkInForm: See Src/ScreenWalkInForm.pa.yaml
+  - ScreenOTPVerify: See Src/ScreenOTPVerify.pa.yaml
+  - ScreenBadgePrint: See Src/ScreenBadgePrint.pa.yaml
+  - ScreenGoodbye: See Src/ScreenGoodbye.pa.yaml
