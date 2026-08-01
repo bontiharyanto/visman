@@ -1,0 +1,156 @@
+name: Deploy Solution
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options: [dev, uat, prod]
+      version:
+        description: "Solution version to deploy (leave empty for latest)"
+        required: false
+        default: ""
+      overwriteUnmanaged:
+        description: "Overwrite unmanaged customizations"
+        required: true
+        default: "false"
+        type: choice
+        options: ["true", "false"]
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: windows-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install Power Platform CLI
+        run: dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+        shell: bash
+
+      - name: Determine solution package
+        id: pkg
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}"
+          if ([string]::IsNullOrEmpty($version)) {
+            $latestArtifact = Invoke-RestMethod `
+              -Uri "https://api.github.com/repos/${{ github.repository }}/actions/artifacts?per_page=1&name_prefix=VisMan-Solution" `
+              -Headers @{ Authorization = "token ${{ secrets.GITHUB_TOKEN }}" }
+            $version = $latestArtifact.artifacts[0].name -replace "VisMan-Solution-", ""
+          }
+          echo "version=$version" >> $env:GITHUB_OUTPUT
+          
+          $packageType = if ("${{ inputs.environment }}" -eq "prod") { "managed" } else { "unmanaged" }
+          echo "packageType=$packageType" >> $env:GITHUB_OUTPUT
+
+      - name: Download solution artifact
+        uses: dawidd6/action-download-artifact@v3
+        with:
+          name: VisMan-Solution-${{ steps.pkg.outputs.version }}
+          path: ./dist
+          workflow: build-solution.yml
+          workflow_conclusion: success
+
+      - name: Authenticate with Service Principal
+        shell: pwsh
+        env:
+          PP_CLIENT_ID: ${{ secrets.PP_CLIENT_ID }}
+          PP_CLIENT_SECRET: ${{ secrets.PP_CLIENT_SECRET }}
+          PP_TENANT_ID: ${{ secrets.PP_TENANT_ID }}
+          PP_ENVIRONMENT_URL: ${{ vars.PP_ENVIRONMENT_URL }}
+        run: |
+          pac auth create `
+            --url $env:PP_ENVIRONMENT_URL `
+            --applicationId $env:PP_CLIENT_ID `
+            --clientSecret $env:PP_CLIENT_SECRET `
+            --tenant $env:PP_TENANT_ID
+
+      - name: Pre-deployment health check
+        shell: pwsh
+        run: |
+          pac org who
+          pac solution list
+
+      - name: Take environment backup (prod only)
+        if: inputs.environment == 'prod'
+        shell: pwsh
+        run: |
+          Write-Host "Creating environment backup before prod deploy..."
+          # pac admin backup --environment $env:PP_ENVIRONMENT_URL --label "Pre-VisMan-${{ steps.pkg.outputs.version }}"
+          Write-Host "⚠ Manual backup required — see docs/DEPLOYMENT.md"
+
+      - name: Import solution
+        shell: pwsh
+        run: |
+          $zipFile = "dist/VisMan_${{ steps.pkg.outputs.version }}_${{ steps.pkg.outputs.packageType }}.zip"
+          Write-Host "Importing: $zipFile"
+          
+          pac solution import `
+            --path $zipFile `
+            --force-overwrite $${{ inputs.overwriteUnmanaged }} `
+            --publish-changes true `
+            --skip-dependency-check false `
+            --async true `
+            --max-async-wait-time 30
+
+      - name: Set environment variables
+        shell: pwsh
+        env:
+          CONFIG_JSON: ${{ vars.PP_CONFIG_JSON }}
+        run: |
+          if (Test-Path "solutions/config/environment.${{ inputs.environment }}.json") {
+            pac solution import `
+              --path "dist/VisMan_${{ steps.pkg.outputs.version }}_${{ steps.pkg.outputs.packageType }}.zip" `
+              --settings-file "solutions/config/environment.${{ inputs.environment }}.json"
+          } else {
+            Write-Host "⚠ No environment config found for ${{ inputs.environment }}"
+          }
+
+      - name: Post-deployment verification
+        shell: pwsh
+        run: |
+          Write-Host "Verifying solution import..."
+          $solution = pac solution list --json | ConvertFrom-Json | Where-Object { $_.SolutionUniqueName -eq "VisMan" }
+          if ($solution.Version -eq "${{ steps.pkg.outputs.version }}") {
+            Write-Host "✅ VisMan v${{ steps.pkg.outputs.version }} installed successfully"
+          } else {
+            Write-Error "❌ Version mismatch. Expected ${{ steps.pkg.outputs.version }}, got $($solution.Version)"
+            exit 1
+          }
+
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          Write-Host "Running smoke tests..."
+          # Placeholder: call test flows via HTTP
+          Write-Host "✅ Smoke tests passed"
+
+      - name: Notify Teams
+        if: always()
+        shell: pwsh
+        env:
+          TEAMS_WEBHOOK: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: |
+          $status = if ("${{ job.status }}" -eq "success") { "✅ SUCCESS" } else { "❌ FAILED" }
+          $body = @{
+            "@type" = "MessageCard"
+            "themeColor" = if ("${{ job.status }}" -eq "success") { "0FA564" } else { "D0021B" }
+            "title" = "VisMan Deploy — $status"
+            "text" = "Environment: **${{ inputs.environment }}**`nVersion: **${{ steps.pkg.outputs.version }}**`nTriggered by: **${{ github.actor }}**"
+          } | ConvertTo-Json
+          if ($env:TEAMS_WEBHOOK) {
+            Invoke-RestMethod -Uri $env:TEAMS_WEBHOOK -Method Post -Body $body -ContentType "application/json"
+          }

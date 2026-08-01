@@ -1,0 +1,19 @@
+{
+  "name": "visman-powerfx-tests",
+  "version": "2.1.0",
+  "description": "Power Fx unit test harness for VisMan Canvas Apps",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:watch": "node --test --watch test/*.test.js",
+    "test:coverage": "node --experimental-test-coverage --test test/*.test.js",
+    "test:reception": "node --test test/reception-*.test.js",
+    "test:kiosk": "node --test test/kiosk-*.test.js"
+  },
+  "keywords": ["powerfx", "canvas", "test", "visman"],
+  "author": "Bonti Haryanto",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

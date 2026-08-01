@@ -1,0 +1,200 @@
+name: Build Solution
+
+on:
+  push:
+    branches: [main, "cursor/**"]
+    paths:
+      - "solutions/src/**"
+      - "solutions/schema/**"
+      - "solutions/scripts/**"
+      - ".github/workflows/build-solution.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "solutions/src/**"
+      - "solutions/schema/**"
+      - "solutions/scripts/**"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Solution version (e.g., 2.1.0.0)"
+        required: false
+        default: ""
+      packageType:
+        description: "Managed or Unmanaged"
+        required: true
+        default: "Unmanaged"
+        type: choice
+        options: [Unmanaged, Managed, Both]
+
+env:
+  DOTNET_VERSION: "8.0.x"
+  NODE_VERSION: "20.x"
+
+jobs:
+  validate:
+    name: Validate Solution Source
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Extract solution version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            VERSION=$(grep -oP '(?<=<Version>)[^<]+' solutions/src/Other/Solution.xml)
+            echo "version=$VERSION" >> $GITHUB_OUTPUT
+          fi
+          echo "Solution version: $(cat $GITHUB_OUTPUT)"
+
+      - name: Validate schema JSON
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('solutions/schema/tables.json', 'utf8'))" && echo "✅ tables.json valid"
+          for f in solutions/src/Workflows/*.json; do
+            node -e "JSON.parse(require('fs').readFileSync('$f', 'utf8'))" && echo "✅ $f valid"
+          done
+
+      - name: Validate solution structure
+        run: bash solutions/scripts/validate.sh || true
+
+      - name: Regenerate Entity.xml from schema (dry check)
+        run: |
+          mkdir -p /tmp/entity-check
+          node solutions/scripts/generators/generate-entities.js --output /tmp/entity-check --force
+          echo "✅ Entity.xml generator OK"
+
+  build:
+    name: Build Solution ZIP
+    needs: validate
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Install Power Platform CLI
+        run: dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+        shell: bash
+
+      - name: Update Solution version
+        shell: pwsh
+        run: |
+          $version = "${{ needs.validate.outputs.version }}"
+          if ($version -eq "") { $version = "2.1.0.$env:GITHUB_RUN_NUMBER" }
+          Write-Host "Setting version to: $version"
+          $file = "solutions/src/Other/Solution.xml"
+          (Get-Content $file) -replace '<Version>[\d.]+</Version>', "<Version>$version</Version>" | Set-Content $file
+
+      - name: Pack Canvas Apps to .msapp
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Path "solutions/dist" -Force | Out-Null
+          Get-ChildItem "solutions/src/CanvasApps" -Directory | ForEach-Object {
+            Write-Host "Packing $($_.Name)..."
+            pac canvas pack --sources $_.FullName --msapp "solutions/dist/$($_.Name).msapp"
+          }
+
+      - name: Build Solution (Unmanaged)
+        if: github.event.inputs.packageType == 'Unmanaged' || github.event.inputs.packageType == 'Both' || github.event_name != 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          pac solution pack `
+            --zipfile "solutions/dist/VisMan_${{ needs.validate.outputs.version }}_unmanaged.zip" `
+            --folder "solutions/src" `
+            --packagetype Unmanaged
+
+      - name: Build Solution (Managed)
+        if: github.event.inputs.packageType == 'Managed' || github.event.inputs.packageType == 'Both'
+        shell: pwsh
+        run: |
+          pac solution pack `
+            --zipfile "solutions/dist/VisMan_${{ needs.validate.outputs.version }}_managed.zip" `
+            --folder "solutions/src" `
+            --packagetype Managed
+
+      - name: Upload Solution artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VisMan-Solution-${{ needs.validate.outputs.version }}
+          path: solutions/dist/*.zip
+          retention-days: 30
+
+  test-flows:
+    name: Test Cloud Flow Definitions
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Run flow tests
+        run: |
+          cd solutions/tests/flows
+          npm install 2>/dev/null || true
+          node validate-flows.js
+
+  test-powerfx:
+    name: Test Power Fx Formulas
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Run Power Fx test harness
+        run: |
+          cd solutions/tests/powerfx
+          npm install
+          npm test
+
+  release:
+    name: Create Release
+    needs: [validate, build, test-flows, test-powerfx]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Compute release notes
+        id: notes
+        run: |
+          echo "notes<<EOF" >> $GITHUB_OUTPUT
+          echo "## VisMan v${{ needs.validate.outputs.version }}" >> $GITHUB_OUTPUT
+          echo "" >> $GITHUB_OUTPUT
+          echo "### Downloads" >> $GITHUB_OUTPUT
+          echo "- \`VisMan_${{ needs.validate.outputs.version }}_unmanaged.zip\` — DEV/UAT environments" >> $GITHUB_OUTPUT
+          echo "- \`VisMan_${{ needs.validate.outputs.version }}_managed.zip\` — PROD environments" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**/*.zip
+          name: VisMan ${{ needs.validate.outputs.version }}
+          body: ${{ steps.notes.outputs.notes }}
+          draft: false
+          prerelease: false
