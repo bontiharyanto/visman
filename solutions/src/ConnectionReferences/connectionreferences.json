@@ -1,0 +1,85 @@
+{
+  "$comment": "Connection References — abstract identifier untuk connectors. Actual connections di-provision di target environment saat solution import.",
+  "connectionReferences": [
+    {
+      "schemaName": "visman_shareddataverse",
+      "displayName": "VisMan Dataverse Connection",
+      "description": "Current environment Dataverse connection",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+      "isRequired": true,
+      "usedBy": ["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F10", "F11-F27", "F28-F34", "All Canvas Apps"]
+    },
+    {
+      "schemaName": "visman_sharedoffice365",
+      "displayName": "VisMan Office 365 Outlook",
+      "description": "Send email notifications",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+      "isRequired": true,
+      "usedBy": ["F01", "F03", "F05", "F06", "F07", "F09", "F14", "F25"]
+    },
+    {
+      "schemaName": "visman_sharedoffice365users",
+      "displayName": "VisMan Office 365 Users",
+      "description": "Query Entra ID users",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_office365users",
+      "isRequired": true,
+      "usedBy": ["Canvas Apps", "F03", "F05"]
+    },
+    {
+      "schemaName": "visman_sharedteams",
+      "displayName": "VisMan Microsoft Teams",
+      "description": "Post messages & Adaptive Cards to Teams",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_teams",
+      "isRequired": true,
+      "usedBy": ["F01", "F03", "F08", "F25", "F30", "F34"]
+    },
+    {
+      "schemaName": "visman_sharedapprovals",
+      "displayName": "VisMan Approvals",
+      "description": "Approval workflows",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
+      "isRequired": true,
+      "usedBy": ["F03", "F05"]
+    },
+    {
+      "schemaName": "visman_sharedazureblob",
+      "displayName": "VisMan Azure Blob Storage",
+      "description": "Store visitor photos, badges, consent PDFs",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_azureblob",
+      "isRequired": false,
+      "usedBy": ["F14 (Consent PDF)", "F19 (Badge PDF)", "Canvas Apps (photos)"]
+    },
+    {
+      "schemaName": "visman_sharedazureopenai",
+      "displayName": "VisMan Azure OpenAI (v2.0)",
+      "description": "Azure OpenAI GPT-4o for Copilot Bot grounding",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_azureopenai",
+      "isRequired": false,
+      "usedBy": ["F28-F34 (Bot flows)"]
+    },
+    {
+      "schemaName": "visman_sharedcognitiveservicesface",
+      "displayName": "VisMan Azure Face API (v1.2)",
+      "description": "Azure Face API for face verification",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_cognitiveservicesface",
+      "isRequired": false,
+      "usedBy": ["F11-F18 (Face flows)"]
+    },
+    {
+      "schemaName": "visman_sharedhttp",
+      "displayName": "VisMan HTTP (custom endpoints)",
+      "description": "Generic HTTP for custom Azure Functions (QR gen, anomaly, etc)",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_http",
+      "isRequired": true,
+      "usedBy": ["F02, F23, F29, F31"]
+    },
+    {
+      "schemaName": "visman_shareduniversalprint",
+      "displayName": "VisMan Universal Print (v1.2)",
+      "description": "Print badges via Microsoft Universal Print",
+      "connectorId": "/providers/Microsoft.PowerApps/apis/shared_universalprint",
+      "isRequired": false,
+      "usedBy": ["F19-F21 (Badge printing)"]
+    }
+  ]
+}

@@ -23,16 +23,65 @@ Solution package bundling semua komponen VisMan menjadi satu unit yang portable 
 
 ```text
 solutions/
-├── README.md                             ← file ini
-├── VisMan_Managed_1_0_0_0.zip           ← untuk UAT & Production (recommended)
-├── VisMan_Unmanaged_1_0_0_0.zip         ← untuk Development environment
-├── VisMan_ReferenceData_1_0_0_0.zip     ← seed data (dropdown values, config)
-└── CHANGELOG.md                          ← riwayat versi
+├── README.md                             ← file ini (overview)
+├── CHANGELOG.md                          ← riwayat versi solution
+├── BUILD_GUIDE.md                        ← panduan build .zip dari source
+├── IMPORT_GUIDE.md                       ← panduan import + post-deploy config
+│
+├── src/                                  ← 🆕 Unpacked solution source (v2.0)
+│   ├── Other/                            ← Solution manifest
+│   │   ├── Solution.xml
+│   │   ├── Customizations.xml
+│   │   └── Relationships.xml
+│   ├── Entities/                         ← Table definitions
+│   │   └── visman_visitor/Entity.xml     ← Full reference example
+│   ├── Workflows/                        ← Cloud Flow JSON templates
+│   │   ├── F01_NotifyHostVisitorArrived.json
+│   │   ├── F02_GenerateQRCode.json
+│   │   ├── F05_PreRegistrationApproval.json
+│   │   └── README.md
+│   ├── CanvasApps/                       ← Canvas Apps YAML source
+│   │   └── visman_ReceptionApp/
+│   │       ├── CanvasManifest.json
+│   │       ├── Src/App.pa.yaml
+│   │       ├── Src/ScreenWelcome.pa.yaml
+│   │       ├── Src/ScreenRegisterVisitor.pa.yaml
+│   │       ├── Src/ScreenActiveVisitors.pa.yaml
+│   │       ├── Src/Components/cmpHeader.pa.yaml
+│   │       └── README.md
+│   ├── EnvironmentVariables/
+│   │   └── environmentvariables.json
+│   └── ConnectionReferences/
+│       └── connectionreferences.json
+│
+├── schema/                               ← 🆕 Dataverse schema source-of-truth
+│   └── tables.json                       ← 19 tables + columns + choices (JSON)
+│
+├── scripts/                              ← 🆕 Build & deployment automation
+│   ├── init-env.sh                       ← One-shot environment setup
+│   ├── validate.sh                       ← Pre-flight validation
+│   ├── build.sh                          ← Build .zip (macOS/Linux)
+│   ├── build.ps1                         ← Build .zip (Windows/cross-platform)
+│   └── create-tables.ps1                 ← Auto-create Dataverse tables from JSON
+│
+├── config/                               ← 🆕 Environment-specific configs
+│   └── environment.dev.template.json
+│
+└── dist/                                 ← (generated) Output .zip after build
+    └── VisMan_2_0_0_0.zip                ← Build via ./scripts/build.sh
 ```
 
-> ⚠️ **Catatan Penting**: File `.zip` di atas **belum tersedia** karena harus di-export dari Power Platform environment yang sudah live. Untuk cara export, lihat [Section 4](#4-cara-export-solution-untuk-developer).
+> ✅ **Update v2.0**: Sekarang tersedia **source code lengkap** untuk build solution `.zip` sendiri, tanpa perlu export dari environment live.
 >
-> Blueprint & konfigurasi lengkap sudah didokumentasikan di folder [`../docs/`](../docs/) sehingga solusi ini bisa **dibangun ulang manual** oleh Admin dengan mengikuti [`ADMIN_GUIDE.md`](../docs/ADMIN_GUIDE.md).
+> **Quick path** untuk generate `.zip`:
+> ```bash
+> cd solutions
+> ./scripts/init-env.sh    # First-time setup (install pac CLI, authenticate)
+> ./scripts/validate.sh    # Verify source
+> ./scripts/build.sh       # Generate dist/VisMan_2_0_0_0.zip
+> ```
+>
+> Detail lengkap: [BUILD_GUIDE.md](./BUILD_GUIDE.md) untuk build, [IMPORT_GUIDE.md](./IMPORT_GUIDE.md) untuk import.
 
 ---
 
@@ -299,6 +348,49 @@ Pilih tipe solution sesuai target environment:
 
 ---
 
-**Versi Dokumen**: 1.0
+## 9. Quick Reference — v2.0 Source Package
+
+### 🎯 Untuk Yang Mau Build Sendiri
+
+```bash
+# 1. Install prerequisites
+dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+
+# 2. Setup + authenticate
+cd solutions
+./scripts/init-env.sh
+
+# 3. Create Dataverse tables (via schema/tables.json)
+pwsh scripts/create-tables.ps1 -EnvironmentUrl "https://YOUR-ENV.crm.dynamics.com"
+
+# 4. Validate + Build
+./scripts/validate.sh
+./scripts/build.sh
+
+# Output: dist/VisMan_2_0_0_0.zip
+```
+
+### 🎯 Untuk Yang Punya `.zip` Siap Pakai
+
+Lihat [IMPORT_GUIDE.md](./IMPORT_GUIDE.md) untuk step-by-step import.
+
+### 🎯 Component Coverage
+
+| Layer | Provided | Status |
+|-------|----------|--------|
+| **Solution manifest** | ✅ Full | `src/Other/*.xml` |
+| **Publisher config** | ✅ Full | Prefix `visman`, publisher `bontiharyanto` |
+| **Dataverse tables** | ✅ 19 tables (JSON schema + 1 XML reference) | Via `create-tables.ps1` (recommended) atau manual |
+| **Cloud Flows** | ✅ 3 full templates (F01, F02, F05) + 31 skeleton refs | Full logic di blueprint docs |
+| **Canvas Apps** | ✅ 1 app (Reception) with 3 screens + 1 component | Reference untuk build Kiosk App |
+| **Environment Variables** | ✅ 15 vars defined | Fill per environment |
+| **Connection References** | ✅ 10 connection refs | Map at import time |
+| **Security Roles** | 📝 Referenced in Solution.xml | Create manually via portal |
+| **Build automation** | ✅ Full (bash + PowerShell) | validate → build → import |
+| **CI/CD** | ✅ GitHub Actions + Azure DevOps template | See BUILD_GUIDE.md |
+
+---
+
+**Versi Dokumen**: 2.0
 **Terakhir Diperbarui**: Agustus 2026
 **Pemilik Dokumen**: Solution Architect — VisMan Project

@@ -1,0 +1,176 @@
+# =============================================================================
+# ScreenRegisterVisitor.pa.yaml — Visitor Registration Form
+# =============================================================================
+# Multi-field form untuk register walk-in atau pre-register visitor.
+# Includes: blacklist check, PDP consent, badge print trigger.
+# =============================================================================
+
+Screens:
+  - ScreenRegisterVisitor:
+      Properties:
+        Fill: =RGBA(240, 242, 245, 1)
+        OnVisible: |
+          =Set(varFormMode, "New");
+           Set(varSelectedHost, Blank());
+           Set(varBlacklistWarning, "");
+           Set(varSubmitting, false);
+           Set(varSubmitError, "")
+
+      Children:
+        - hdrHeader:
+            Control: cmpHeader@1.0.0
+            Properties:
+              X: =0
+              Y: =0
+              Width: =Parent.Width
+              Height: =80
+              Title: ="Registrasi Visitor Baru"
+              ShowBackButton: =true
+              OnBack: =Navigate(ScreenWelcome, ScreenTransition.Fade)
+
+        - editForm:
+            Control: Form
+            Properties:
+              X: =40
+              Y: =110
+              Width: =Parent.Width - 80
+              Height: =Parent.Height - 200
+              DataSource: =visman_visitors
+              DefaultMode: =FormMode.New
+              Item: =If(varFormMode = "Edit", varSelectedVisitor, Blank())
+
+              # DataCards
+              # 1. Full Name (required)
+              # 2. Email
+              # 3. Phone
+              # 4. Company
+              # 5. ID Number
+              # 6. Visitor Type
+              # 7. Preferred Language
+              # 8. PDP Consent (required)
+
+              OnSuccess: |
+                =// After visitor created, create visit record
+                 Set(varSubmitting, true);
+                 Set(varNewVisitorId, editForm.LastSubmit.visman_visitorid);
+                 // Check blacklist before creating visit
+                 If(IsBlacklisted(
+                     DataCardValue2.Text,
+                     DataCardValue3.Text,
+                     DataCardValue5.Text
+                 ),
+                    // BLACKLISTED — abort visit creation
+                    Set(varBlacklistWarning, "⛔ WARNING: Visitor terdaftar di blacklist!");
+                    Set(varSubmitting, false),
+                    // OK — create visit
+                    Patch(visman_visits, Defaults(visman_visits), {
+                        visman_visitorid: LookUp(visman_visitors, visman_visitorid = varNewVisitorId),
+                        visman_hostid: varSelectedHost,
+                        visman_visitdate: Now(),
+                        visman_expectedendtime: DateAdd(Now(), gblSettings.autoCheckoutHours, TimeUnit.Hours),
+                        visman_purpose: DataCardValue8.Text,
+                        visman_meetingroom: DataCardValue9.Text,
+                        visman_status: 'visman_status (visman_visits)'.CheckedIn,
+                        visman_source: 'visman_source (visman_visits)'.Reception,
+                        visman_isvip: DataCardValue10.Selected.Value = "VIP"
+                    });
+                    // Trigger F02 — Generate QR Code
+                    F02_GenerateQRCode.Run(varNewVisitorId);
+                    // Trigger F01 handled automatically by Dataverse trigger
+                    // Success — navigate
+                    Notify("✅ Visitor registered successfully. Badge printing...", NotificationType.Success);
+                    Set(varSubmitting, false);
+                    Navigate(ScreenActiveVisitors, ScreenTransition.Fade)
+                 )
+
+              OnFailure: |
+                =Set(varSubmitError, "Registration failed: " & editForm.Error);
+                 Set(varSubmitting, false);
+                 Notify(varSubmitError, NotificationType.Error)
+
+        # Host selector (custom, outside form since host is a lookup on Visit not Visitor)
+        - lblHostSelector:
+            Control: Label
+            Properties:
+              X: =60
+              Y: =Parent.Height - 240
+              Text: ="Host / Karyawan yang Menerima *"
+              Size: =14
+              FontWeight: =FontWeight.Semibold
+              Color: =RGBA(50, 49, 48, 1)
+
+        - dropdownHost:
+            Control: ComboBox
+            Properties:
+              X: =60
+              Y: =Parent.Height - 210
+              Width: =Parent.Width - 120
+              Height: =40
+              Items: |
+                =Sort(
+                    Filter(visman_hosts, visman_isactive = true),
+                    visman_name, Ascending
+                )
+              DisplayFields: =["visman_name", "visman_department"]
+              SearchFields: =["visman_name", "visman_email", "visman_department"]
+              IsSearchable: =true
+              SelectMultiple: =false
+              OnChange: =Set(varSelectedHost, Self.Selected)
+
+        # Blacklist warning banner
+        - bannerBlacklist:
+            Control: Container
+            Properties:
+              X: =40
+              Y: =120
+              Width: =Parent.Width - 80
+              Height: =60
+              Visible: =varBlacklistWarning <> ""
+              Fill: =RGBA(209, 52, 56, 0.1)
+              BorderColor: =RGBA(209, 52, 56, 1)
+              BorderThickness: =2
+
+            Children:
+              - lblBlacklistText:
+                  Control: Label
+                  Properties:
+                    Width: =Parent.Width
+                    Height: =Parent.Height
+                    Text: =varBlacklistWarning
+                    Color: =RGBA(209, 52, 56, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Size: =14
+                    Align: =Align.Center
+                    VerticalAlign: =VerticalAlign.Middle
+
+        # Submit button
+        - btnSubmit:
+            Control: Button
+            Properties:
+              X: =60
+              Y: =Parent.Height - 130
+              Width: =Parent.Width - 120
+              Height: =60
+              Text: |
+                =If(varSubmitting,
+                    "⏳ Menyimpan...",
+                    "✅ Submit Registrasi"
+                )
+              Fill: |
+                =If(varSubmitting,
+                    RGBA(96, 94, 92, 1),
+                    RGBA(16, 124, 16, 1)
+                )
+              Color: =RGBA(255, 255, 255, 1)
+              Size: =18
+              FontWeight: =FontWeight.Bold
+              DisplayMode: |
+                =If(varSubmitting || IsBlank(varSelectedHost),
+                    DisplayMode.Disabled,
+                    DisplayMode.Edit
+                )
+              OnSelect: |
+                =If(!editForm.Valid,
+                    Notify("⚠ Please fill required fields", NotificationType.Warning),
+                    SubmitForm(editForm)
+                )

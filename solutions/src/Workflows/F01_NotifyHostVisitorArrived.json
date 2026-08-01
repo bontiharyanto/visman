@@ -1,0 +1,198 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "$comment": "F01 — NotifyHostVisitorArrived. Triggered ketika visit.status berubah ke 'CheckedIn'. Kirim Teams + Email + optional SMS ke host.",
+  "metadata": {
+    "flowId": "F01",
+    "flowName": "F01_NotifyHostVisitorArrived",
+    "version": "1.0",
+    "author": "VisMan Team",
+    "connectionsRequired": [
+      "shared_commondataserviceforapps",
+      "shared_office365",
+      "shared_teams"
+    ],
+    "environmentVariables": []
+  },
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "connectionName": "visman_shareddataverse",
+        "impersonation": { "source": "invoker" },
+        "runtimeSource": "embedded",
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_office365": {
+        "connectionName": "visman_sharedoffice365",
+        "impersonation": { "source": "invoker" },
+        "runtimeSource": "embedded",
+        "api": { "name": "shared_office365" }
+      },
+      "shared_teams": {
+        "connectionName": "visman_sharedteams",
+        "impersonation": { "source": "invoker" },
+        "runtimeSource": "embedded",
+        "api": { "name": "shared_teams" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "visman_visit",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "visman_status"
+            }
+          },
+          "$comment": "Trigger: Dataverse — When 'visman_visit' row is modified, filter by visman_status change"
+        }
+      },
+      "actions": {
+        "Condition_status_is_CheckedIn": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/visman_status']",
+                  100000002
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Get_visit_details_with_expansion": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "visman_visits",
+                  "recordId": "@triggerOutputs()?['body/visman_visitid']",
+                  "$select": "visman_visitid,visman_visitdate,visman_purpose,visman_meetingroom,_visman_visitorid_value,_visman_hostid_value",
+                  "$expand": "visman_visitorid($select=visman_fullname,visman_company,visman_email,visman_photo),visman_hostid($select=visman_name,visman_email,visman_entraid,visman_notificationteams,visman_notificationemail,visman_notificationsms,visman_phone)"
+                }
+              }
+            },
+            "Compose_message_body": {
+              "type": "Compose",
+              "inputs": {
+                "hostName": "@outputs('Get_visit_details_with_expansion')?['body/visman_hostid/visman_name']",
+                "hostEmail": "@outputs('Get_visit_details_with_expansion')?['body/visman_hostid/visman_email']",
+                "hostEntraId": "@outputs('Get_visit_details_with_expansion')?['body/visman_hostid/visman_entraid']",
+                "visitorName": "@outputs('Get_visit_details_with_expansion')?['body/visman_visitorid/visman_fullname']",
+                "visitorCompany": "@outputs('Get_visit_details_with_expansion')?['body/visman_visitorid/visman_company']",
+                "meetingRoom": "@outputs('Get_visit_details_with_expansion')?['body/visman_meetingroom']",
+                "purpose": "@outputs('Get_visit_details_with_expansion')?['body/visman_purpose']",
+                "notifyTeams": "@outputs('Get_visit_details_with_expansion')?['body/visman_hostid/visman_notificationteams']",
+                "notifyEmail": "@outputs('Get_visit_details_with_expansion')?['body/visman_hostid/visman_notificationemail']"
+              },
+              "runAfter": {
+                "Get_visit_details_with_expansion": ["Succeeded"]
+              }
+            },
+            "Send_Teams_notification": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@outputs('Compose_message_body')?['notifyTeams']",
+                  true
+                ]
+              },
+              "actions": {
+                "Post_adaptive_card_in_Teams_chat": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_teams",
+                      "operationId": "PostCardToConversation",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                    },
+                    "parameters": {
+                      "poster": "Flow bot",
+                      "location": "Chat with Flow bot",
+                      "body/recipient": "@outputs('Compose_message_body')?['hostEmail']",
+                      "body/messageBody": "{\n  \"type\": \"AdaptiveCard\",\n  \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\",\n  \"version\": \"1.5\",\n  \"body\": [\n    { \"type\": \"TextBlock\", \"text\": \"🔔 Tamu Anda Sudah Arrive\", \"size\": \"large\", \"weight\": \"bolder\", \"color\": \"accent\" },\n    { \"type\": \"FactSet\", \"facts\": [\n      { \"title\": \"Nama:\", \"value\": \"@{outputs('Compose_message_body')?['visitorName']}\" },\n      { \"title\": \"Perusahaan:\", \"value\": \"@{outputs('Compose_message_body')?['visitorCompany']}\" },\n      { \"title\": \"Meeting Room:\", \"value\": \"@{outputs('Compose_message_body')?['meetingRoom']}\" },\n      { \"title\": \"Keperluan:\", \"value\": \"@{outputs('Compose_message_body')?['purpose']}\" }\n    ]}\n  ],\n  \"actions\": [\n    { \"type\": \"Action.Submit\", \"title\": \"✅ Coming (5 min)\", \"data\": { \"action\": \"coming\", \"visitId\": \"@{triggerOutputs()?['body/visman_visitid']}\" } },\n    { \"type\": \"Action.Submit\", \"title\": \"⏰ Delayed (15 min)\", \"data\": { \"action\": \"delayed\", \"visitId\": \"@{triggerOutputs()?['body/visman_visitid']}\" } }\n  ]\n}"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Compose_message_body": ["Succeeded"]
+              }
+            },
+            "Send_Email_notification": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@outputs('Compose_message_body')?['notifyEmail']",
+                  true
+                ]
+              },
+              "actions": {
+                "Send_an_email_v2": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('Compose_message_body')?['hostEmail']",
+                      "emailMessage/Subject": "🔔 Tamu @{outputs('Compose_message_body')?['visitorName']} Sudah Arrive",
+                      "emailMessage/Body": "<html><body style='font-family:Segoe UI'><h2>Halo @{outputs('Compose_message_body')?['hostName']}!</h2><p>Tamu Anda telah tiba:</p><ul><li><b>Nama:</b> @{outputs('Compose_message_body')?['visitorName']}</li><li><b>Perusahaan:</b> @{outputs('Compose_message_body')?['visitorCompany']}</li><li><b>Meeting Room:</b> @{outputs('Compose_message_body')?['meetingRoom']}</li><li><b>Keperluan:</b> @{outputs('Compose_message_body')?['purpose']}</li></ul><p>Terima kasih,<br/><b>VisMan</b></p></body></html>",
+                      "emailMessage/Importance": "High"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Send_Teams_notification": ["Succeeded", "Skipped"]
+              }
+            },
+            "Log_notification_sent": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "visman_logs",
+                  "item/visman_visitid@odata.bind": "/visman_visits(@{triggerOutputs()?['body/visman_visitid']})",
+                  "item/visman_eventtype": 100000002,
+                  "item/visman_message": "Host notified via Teams+Email for visitor arrival",
+                  "item/visman_actor": "F01_NotifyHostVisitorArrived",
+                  "item/visman_metadata": "@{string(outputs('Compose_message_body'))}"
+                }
+              },
+              "runAfter": {
+                "Send_Email_notification": ["Succeeded", "Skipped"]
+              }
+            }
+          },
+          "runAfter": {}
+        }
+      }
+    }
+  }
+}

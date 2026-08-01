@@ -1,0 +1,91 @@
+# =============================================================================
+# cmpHeader.pa.yaml — Reusable Header Component
+# =============================================================================
+# Component: cmpHeader
+# Version: 1.0.0
+# 
+# Properties (input):
+#   - Title (Text) — Header title
+#   - ShowBackButton (Boolean) — Show back arrow
+#   - CurrentUserName (Text) — User name to display on right
+# 
+# Events (output):
+#   - OnBack — Fired when back button clicked
+# =============================================================================
+
+Components:
+  - cmpHeader:
+      Properties:
+        Width: =800
+        Height: =80
+        Fill: =RGBA(1, 143, 172, 1)
+
+        # Custom properties (parameters)
+        Title:
+          Type: Text
+          Default: ="Header Title"
+          Description: "Header title text"
+
+        ShowBackButton:
+          Type: Boolean
+          Default: =false
+          Description: "Show back button on left"
+
+        CurrentUserName:
+          Type: Text
+          Default: =""
+          Description: "Current user display name"
+
+        # Output events
+        OnBack:
+          Type: Event
+          Description: "Fired when back button clicked"
+
+      Children:
+        - iconBack:
+            Control: Icon
+            Properties:
+              X: =20
+              Y: =25
+              Width: =30
+              Height: =30
+              Icon: =Icon.ChevronLeft
+              Color: =RGBA(255, 255, 255, 1)
+              Visible: =cmpHeader.ShowBackButton
+              OnSelect: =cmpHeader.OnBack()
+
+        - lblTitle:
+            Control: Label
+            Properties:
+              X: =If(cmpHeader.ShowBackButton, 60, 20)
+              Y: =20
+              Width: =Parent.Width - 300
+              Height: =40
+              Text: =cmpHeader.Title
+              Color: =RGBA(255, 255, 255, 1)
+              FontWeight: =FontWeight.Semibold
+              Size: =22
+              VerticalAlign: =VerticalAlign.Middle
+
+        - lblUserName:
+            Control: Label
+            Properties:
+              X: =Parent.Width - 220
+              Y: =20
+              Width: =160
+              Height: =40
+              Text: =cmpHeader.CurrentUserName
+              Color: =RGBA(255, 255, 255, 1)
+              Size: =14
+              Align: =Align.Right
+              VerticalAlign: =VerticalAlign.Middle
+
+        - iconUser:
+            Control: Icon
+            Properties:
+              X: =Parent.Width - 55
+              Y: =25
+              Width: =30
+              Height: =30
+              Icon: =Icon.Person
+              Color: =RGBA(255, 255, 255, 1)

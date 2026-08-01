@@ -1,0 +1,239 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "$comment": "F05 — PreRegistrationApproval. Triggered ketika visit dibuat dengan status='PreRegistered'. Kirim Adaptive Card ke Host untuk approve/reject.",
+  "metadata": {
+    "flowId": "F05",
+    "flowName": "F05_PreRegistrationApproval",
+    "version": "1.0",
+    "connectionsRequired": [
+      "shared_commondataserviceforapps",
+      "shared_teams",
+      "shared_approvals"
+    ]
+  },
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "connectionName": "visman_shareddataverse",
+        "runtimeSource": "embedded",
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_teams": {
+        "connectionName": "visman_sharedteams",
+        "runtimeSource": "embedded",
+        "api": { "name": "shared_teams" }
+      },
+      "shared_approvals": {
+        "connectionName": "visman_sharedapprovals",
+        "runtimeSource": "embedded",
+        "api": { "name": "shared_approvals" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" }
+      },
+      "triggers": {
+        "When_a_visit_is_created": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "visman_visit",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filterexpression": "visman_status eq 100000000 or visman_isvip eq true"
+            },
+            "$comment": "Trigger only for PreRegistered status OR VIP visits"
+          }
+        }
+      },
+      "actions": {
+        "Get_visit_with_details": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "visman_visits",
+              "recordId": "@triggerOutputs()?['body/visman_visitid']",
+              "$select": "visman_visitid,visman_visitdate,visman_purpose,visman_meetingroom,visman_isvip,visman_source",
+              "$expand": "visman_visitorid($select=visman_fullname,visman_company,visman_email),visman_hostid($select=visman_name,visman_email)"
+            }
+          }
+        },
+        "Check_blacklist": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "visman_blacklists",
+              "$filter": "visman_email eq '@{outputs('Get_visit_with_details')?['body/visman_visitorid/visman_email']}' and visman_isactive eq true",
+              "$select": "visman_blacklistid,visman_reason,visman_severity",
+              "$top": 1
+            }
+          },
+          "runAfter": {
+            "Get_visit_with_details": ["Succeeded"]
+          }
+        },
+        "If_blacklisted": {
+          "type": "If",
+          "expression": {
+            "greater": [
+              "@length(outputs('Check_blacklist')?['body/value'])",
+              0
+            ]
+          },
+          "actions": {
+            "Reject_visit_auto": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "visman_visits",
+                  "recordId": "@triggerOutputs()?['body/visman_visitid']",
+                  "item/visman_status": 100000007,
+                  "item/visman_approvalstatus": 100000003
+                }
+              }
+            },
+            "Log_blacklist_hit": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "visman_logs",
+                  "item/visman_visitid@odata.bind": "/visman_visits(@{triggerOutputs()?['body/visman_visitid']})",
+                  "item/visman_eventtype": 100000007,
+                  "item/visman_message": "Auto-rejected: visitor is blacklisted",
+                  "item/visman_actor": "F05_PreRegistrationApproval",
+                  "item/visman_metadata": "@{string(outputs('Check_blacklist')?['body/value'][0])}"
+                }
+              },
+              "runAfter": {
+                "Reject_visit_auto": ["Succeeded"]
+              }
+            },
+            "Trigger_F08_BlacklistAlert": {
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@{concat('https://prod-XX.westus.logic.azure.com:443/workflows/YOUR_F08_URL/triggers/manual/paths/invoke?api-version=2016-06-01', '')}",
+                "body": {
+                  "visitId": "@triggerOutputs()?['body/visman_visitid']",
+                  "blacklistReason": "@outputs('Check_blacklist')?['body/value'][0]/visman_reason"
+                },
+                "$comment": "REPLACE F08 URL with actual invocation URL after F08 is imported"
+              },
+              "runAfter": {
+                "Log_blacklist_hit": ["Succeeded"]
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Start_and_wait_for_approval": {
+                "type": "OpenApiConnectionWebhook",
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_approvals",
+                    "operationId": "StartAndWaitForAnApproval",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals"
+                  },
+                  "parameters": {
+                    "approvalType": "Basic",
+                    "WebhookApprovalCreationInput/title": "🔔 Pre-Registration Approval — @{outputs('Get_visit_with_details')?['body/visman_visitorid/visman_fullname']}",
+                    "WebhookApprovalCreationInput/assignedTo": "@outputs('Get_visit_with_details')?['body/visman_hostid/visman_email']",
+                    "WebhookApprovalCreationInput/details": "Visitor: @{outputs('Get_visit_with_details')?['body/visman_visitorid/visman_fullname']}\nCompany: @{outputs('Get_visit_with_details')?['body/visman_visitorid/visman_company']}\nDate: @{formatDateTime(outputs('Get_visit_with_details')?['body/visman_visitdate'], 'yyyy-MM-dd HH:mm')}\nRoom: @{outputs('Get_visit_with_details')?['body/visman_meetingroom']}\nPurpose: @{outputs('Get_visit_with_details')?['body/visman_purpose']}",
+                    "WebhookApprovalCreationInput/itemLink": "@{concat('https://make.powerapps.com/entity/visman_visit/', triggerOutputs()?['body/visman_visitid'])}",
+                    "WebhookApprovalCreationInput/itemLinkDescription": "View in Power Apps"
+                  }
+                }
+              },
+              "Update_visit_status_based_on_response": {
+                "type": "Switch",
+                "expression": "@body('Start_and_wait_for_approval')?['outcome']",
+                "cases": {
+                  "Approve": {
+                    "case": "Approve",
+                    "actions": {
+                      "Set_status_Approved": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "visman_visits",
+                            "recordId": "@triggerOutputs()?['body/visman_visitid']",
+                            "item/visman_status": 100000001,
+                            "item/visman_approvalstatus": 100000002
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Reject": {
+                    "case": "Reject",
+                    "actions": {
+                      "Set_status_Rejected": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "visman_visits",
+                            "recordId": "@triggerOutputs()?['body/visman_visitid']",
+                            "item/visman_status": 100000007,
+                            "item/visman_approvalstatus": 100000003
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "default": {
+                  "actions": {}
+                },
+                "runAfter": {
+                  "Start_and_wait_for_approval": ["Succeeded"]
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Check_blacklist": ["Succeeded"]
+          }
+        }
+      }
+    }
+  }
+}

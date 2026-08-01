@@ -1,0 +1,119 @@
+# =============================================================================
+# App.pa.yaml — Root App configuration for VisMan Reception App
+# =============================================================================
+# This file defines the App-level properties, OnStart formula, and global vars.
+#
+# Format: Power Fx YAML (pa.yaml v3.0)
+# Reference: https://learn.microsoft.com/power-platform/alm/devops-build-tools
+#
+# To pack this into .msapp:
+#   pac canvas pack --sources ./Src --msapp ./canvasapp.msapp
+# =============================================================================
+
+App As appinfo:
+    BackEnabled: =true
+    ConfirmExit: =false
+    OnStart: |
+        =Concurrent(
+            // ==================== 1. Load current user ====================
+            Set(gblCurrentUser, Office365Users.MyProfile());
+            Set(gblCurrentUserEmail, Office365Users.MyProfile().Mail);
+
+            // ==================== 2. Load user role from Dataverse ====================
+            Set(gblCurrentHost, 
+                LookUp(visman_hosts, visman_email = gblCurrentUserEmail)
+            );
+            Set(gblUserRole,
+                If(!IsBlank(gblCurrentHost), "Host",
+                   IsInSecurityRole("visman_role_admin"), "Admin",
+                   IsInSecurityRole("visman_role_receptionist"), "Receptionist",
+                   IsInSecurityRole("visman_role_security"), "Security",
+                   IsInSecurityRole("visman_role_manager"), "Manager",
+                   "Guest"
+                )
+            );
+
+            // ==================== 3. Load app settings ====================
+            Set(gblSettings, {
+                appVersion: "2.0.0",
+                defaultLanguage: "id-ID",
+                autoCheckoutHours: 8,
+                enableFaceRecognition: LookUp(visman_settings, visman_key="EnableFaceRecognition", Value(visman_value)) = 1,
+                enableAutoBadgePrint: LookUp(visman_settings, visman_key="EnableAutoBadgePrint", Value(visman_value)) = 1,
+                enableBotHandoff: LookUp(visman_settings, visman_key="EnableBotHandoff", Value(visman_value)) = 1
+            });
+
+            // ==================== 4. Load i18n translations ====================
+            ClearCollect(gblTranslations,
+                Filter(visman_language_resources, visman_language = "id-ID")
+            );
+            Set(gblCurrentLanguage, "id-ID");
+
+            // ==================== 5. Load today's visits (delegable filter) ====================
+            ClearCollect(gblTodayVisits,
+                Sort(
+                    Filter(visman_visits,
+                        DateValue(Text(visman_visitdate, "yyyy-mm-dd")) = Today()
+                    ),
+                    visman_visitdate, Ascending
+                )
+            );
+
+            // ==================== 6. Load blacklist for offline lookup ====================
+            ClearCollect(gblBlacklist,
+                ShowColumns(
+                    Filter(visman_blacklists, visman_isactive = true),
+                    "visman_name", "visman_email", "visman_phone", "visman_idnumber", "visman_reason", "visman_severity"
+                )
+            )
+        );
+
+        Set(gblAppReady, true);
+
+    OnError: |
+        =Trace(
+            "AppError: " & FirstError.Message,
+            TraceSeverity.Error,
+            { errorKind: FirstError.Kind, errorSource: FirstError.Source }
+        )
+
+    Theme: =PowerAppsTheme
+
+    // ==================== Global Variables (documented) ====================
+    // gblCurrentUser        : Office365User profile object
+    // gblCurrentUserEmail   : string, current user email
+    // gblCurrentHost        : Dataverse Host record (if user is a Host)
+    // gblUserRole           : string, one of "Admin"|"Receptionist"|"Host"|"Security"|"Manager"|"Guest"
+    // gblSettings           : record with app settings from visman_settings
+    // gblTranslations       : collection of i18n strings for current language
+    // gblCurrentLanguage    : string, e.g. "id-ID", "en-US"
+    // gblTodayVisits        : collection of today's visits
+    // gblBlacklist          : collection of active blacklist entries (offline lookup)
+    // gblAppReady           : boolean, true when OnStart complete
+
+    Formulas: |-
+        =// Reusable helper formulas (Named Formulas — Power Fx feature)
+
+        // T(key) — Translation helper. Returns localized string or key if missing.
+        T := (key: Text) -> Coalesce(
+            LookUp(gblTranslations, visman_key = key, visman_value),
+            key
+        );
+
+        // IsBlacklisted(email, phone, idNumber) — Check if visitor is blacklisted
+        IsBlacklisted := (email: Text, phone: Text, idNumber: Text) -> 
+            !IsEmpty(
+                Filter(gblBlacklist,
+                    (email <> "" && visman_email = email) ||
+                    (phone <> "" && visman_phone = phone) ||
+                    (idNumber <> "" && visman_idnumber = idNumber)
+                )
+            );
+
+        // CanHostVisitor() — Check if current user can add visitor for someone else
+        CanHostVisitor := () -> 
+            gblUserRole in ["Admin", "Receptionist"];
+
+        // FormatVisitTime(dt) — Localized time format
+        FormatVisitTime := (dt: DateTime) ->
+            Text(dt, "[$-" & gblCurrentLanguage & "]dd MMM yyyy HH:mm");

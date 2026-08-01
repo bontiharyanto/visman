@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Customizations.xml — Top-level solution component reference file.
+  
+  This file is required by `pac solution pack`. It references entities and
+  other components defined in the source folders. `pac` will merge in the
+  actual entity XMLs from `Entities/<entity_name>/Entity.xml` at pack time.
+  
+  DO NOT hand-edit unless you know what you're doing. Use `pac solution 
+  add-reference` or edit the individual Entity.xml files.
+-->
+<ImportExportXml version="9.2.24102.0" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Entities>
+    <!-- Entity references — pac reads from Entities/<name>/Entity.xml -->
+    <!-- v1.0 -->
+    <Entity>
+      <Name LocalizedName="Visitor" OriginalName="Visitor">visman_visitor</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Visit" OriginalName="Visit">visman_visit</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Host" OriginalName="Host">visman_host</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Badge" OriginalName="Badge">visman_badge</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Log" OriginalName="Log">visman_log</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Setting" OriginalName="Setting">visman_setting</Name>
+    </Entity>
+    <!-- v1.1 -->
+    <Entity>
+      <Name LocalizedName="Blacklist" OriginalName="Blacklist">visman_blacklist</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Language Resource" OriginalName="Language Resource">visman_language_resource</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Email OTP" OriginalName="Email OTP">visman_email_otp</Name>
+    </Entity>
+    <!-- v1.2 -->
+    <Entity>
+      <Name LocalizedName="Face Enrollment" OriginalName="Face Enrollment">visman_face_enrollment</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Face Match Log" OriginalName="Face Match Log">visman_face_match_log</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Print Job" OriginalName="Print Job">visman_print_jobs</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Anomaly Rule" OriginalName="Anomaly Rule">visman_anomaly_rules</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Anomaly Alert" OriginalName="Anomaly Alert">visman_anomaly_alerts</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Metric Snapshot" OriginalName="Metric Snapshot">visman_metric_snapshots</Name>
+    </Entity>
+    <!-- v2.0 -->
+    <Entity>
+      <Name LocalizedName="Bot Session" OriginalName="Bot Session">visman_bot_session</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Bot Message" OriginalName="Bot Message">visman_bot_message</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Bot Handoff" OriginalName="Bot Handoff">visman_bot_handoff</Name>
+    </Entity>
+    <Entity>
+      <Name LocalizedName="Consent" OriginalName="Consent">visman_consent</Name>
+    </Entity>
+  </Entities>
+  <Roles>
+    <!-- Security roles are defined in Roles/<role>.xml -->
+  </Roles>
+  <Workflows>
+    <!-- Cloud flows are defined in Workflows/<flow>.json + <flow>.xml -->
+  </Workflows>
+  <FieldSecurityProfiles />
+  <Templates />
+  <EntityRelationships />
+  <EntityDataProviders />
+  <OrganizationSettings />
+  <optionsets />
+  <CustomControls />
+  <EntityMaps />
+  <EntityMap />
+  <IsvConfig />
+  <SdkMessageProcessingSteps />
+  <ServiceEndpoints />
+  <Dashboards />
+  <Reports />
+  <WebResources />
+  <SiteMaps />
+  <RibbonDiffXml />
+  <Languages>
+    <Language>1033</Language>
+    <Language>1057</Language>
+  </Languages>
+</ImportExportXml>
