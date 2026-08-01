@@ -603,6 +603,100 @@
       ]
     },
     {
+      "logicalName": "visman_agent_action_log",
+      "displayName": "Agent Action Log",
+      "displayCollectionName": "Agent Action Logs",
+      "description": "Audit trail per tool call yang dieksekusi Copilot Agent (v2.1). Setiap side-effect wajib logged untuk regulator compliance.",
+      "version": "2.1",
+      "ownership": "None",
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_actionlogid_display",
+        "displayName": "Action Log ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "AAL-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_sessionid", "displayName": "Bot Session", "type": "lookup", "targetTable": "visman_bot_session", "required": true },
+        { "logicalName": "visman_turnid", "displayName": "Turn ID", "type": "string", "maxLength": 50 },
+        { "logicalName": "visman_planid", "displayName": "Plan ID", "type": "string", "maxLength": 50 },
+        { "logicalName": "visman_step", "displayName": "Step Index", "type": "integer", "minValue": 1, "maxValue": 20 },
+        { "logicalName": "visman_toolname", "displayName": "Tool Name", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_toolcategory", "displayName": "Tool Category", "type": "choice", "options": [
+          { "value": 100000000, "label": "Read" },
+          { "value": 100000001, "label": "Write" },
+          { "value": 100000002, "label": "WriteBulk" },
+          { "value": 100000003, "label": "WriteCritical" },
+          { "value": 100000004, "label": "Audit" }
+        ] },
+        { "logicalName": "visman_inputparams", "displayName": "Input Params (JSON)", "type": "memo", "maxLength": 8000 },
+        { "logicalName": "visman_outputresult", "displayName": "Output Result (JSON)", "type": "memo", "maxLength": 8000 },
+        { "logicalName": "visman_status", "displayName": "Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "Success" },
+          { "value": 100000001, "label": "Failed" },
+          { "value": 100000002, "label": "Approved" },
+          { "value": 100000003, "label": "Rejected" },
+          { "value": 100000004, "label": "Timeout" },
+          { "value": 100000005, "label": "Cancelled" }
+        ], "required": true },
+        { "logicalName": "visman_durationms", "displayName": "Duration (ms)", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_costusd", "displayName": "LLM Cost (USD)", "type": "decimal", "precision": 6, "minValue": 0, "maxValue": 100 },
+        { "logicalName": "visman_userid", "displayName": "Initiating User", "type": "lookup", "targetTable": "systemuser", "required": true },
+        { "logicalName": "visman_userrole", "displayName": "User Role", "type": "choice", "options": [
+          { "value": 100000000, "label": "Visitor" },
+          { "value": 100000001, "label": "Host" },
+          { "value": 100000002, "label": "ExecutiveAssistant" },
+          { "value": 100000003, "label": "Receptionist" },
+          { "value": 100000004, "label": "SecurityOfficer" },
+          { "value": 100000005, "label": "FacilityManager" },
+          { "value": 100000006, "label": "Admin" }
+        ] },
+        { "logicalName": "visman_requiresapproval", "displayName": "Requires Approval", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_approvedbyuserid", "displayName": "Approved By", "type": "lookup", "targetTable": "systemuser" },
+        { "logicalName": "visman_approvaltimestamp", "displayName": "Approval Timestamp", "type": "datetime" },
+        { "logicalName": "visman_correlationid", "displayName": "Correlation ID (App Insights)", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_errormessage", "displayName": "Error Message", "type": "memo", "maxLength": 4000 },
+        { "logicalName": "visman_replanned", "displayName": "Was Re-planned", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_replancount", "displayName": "Re-plan Count", "type": "integer", "defaultValue": 0 }
+      ]
+    },
+    {
+      "logicalName": "visman_agent_plan_cache",
+      "displayName": "Agent Plan Cache",
+      "displayCollectionName": "Agent Plan Caches",
+      "description": "Cache untuk planner output (24h TTL) — reuse plans untuk identical intents dari user yang sama (v2.1).",
+      "version": "2.1",
+      "ownership": "None",
+      "primaryColumn": {
+        "logicalName": "visman_planid",
+        "displayName": "Plan ID",
+        "type": "string",
+        "maxLength": 100,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_intenthash", "displayName": "Intent Hash (SHA-256)", "type": "string", "maxLength": 100, "required": true },
+        { "logicalName": "visman_userid", "displayName": "User", "type": "lookup", "targetTable": "systemuser", "required": true },
+        { "logicalName": "visman_userrole", "displayName": "User Role at Plan Time", "type": "string", "maxLength": 50 },
+        { "logicalName": "visman_planjson", "displayName": "Plan (JSON)", "type": "memo", "maxLength": 8000, "required": true },
+        { "logicalName": "visman_toolcount", "displayName": "Tool Count in Plan", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_risklevel", "displayName": "Risk Level", "type": "choice", "options": [
+          { "value": 100000000, "label": "Low" },
+          { "value": 100000001, "label": "Medium" },
+          { "value": 100000002, "label": "High" }
+        ], "defaultValue": 100000000 },
+        { "logicalName": "visman_estimatedcostusd", "displayName": "Estimated Cost (USD)", "type": "decimal", "precision": 6, "minValue": 0, "maxValue": 100 },
+        { "logicalName": "visman_estimateddurationsec", "displayName": "Estimated Duration (sec)", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_createdat", "displayName": "Created At", "type": "datetime", "required": true },
+        { "logicalName": "visman_expiresat", "displayName": "Expires At", "type": "datetime", "required": true },
+        { "logicalName": "visman_ttlseconds", "displayName": "TTL (seconds)", "type": "integer", "defaultValue": 86400, "minValue": 60, "maxValue": 604800 },
+        { "logicalName": "visman_hitcount", "displayName": "Hit Count", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_lasthitat", "displayName": "Last Hit At", "type": "datetime" },
+        { "logicalName": "visman_isactive", "displayName": "Is Active", "type": "boolean", "defaultValue": true }
+      ]
+    },
+    {
       "logicalName": "visman_consent",
       "displayName": "Consent Record",
       "displayCollectionName": "Consent Records",
