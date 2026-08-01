@@ -1,0 +1,94 @@
+ScreenCheckOut As screen:
+  Fill: =RGBA(248, 250, 252, 1)
+  OnVisible: |
+    =Reset(txtSearchVisitor);
+    ClearCollect(colActiveVisits,
+      Filter(visman_visits,
+        statuscode = 'Visit Status (visman_visits)'.CheckedIn,
+        visman_actualarrival >= Today()
+      )
+    );
+
+  Children:
+    - cmpHeaderInstance As component:
+        Component: =cmpHeader
+        Title: =T("checkout_title")
+        ShowBack: =true
+
+    - txtSearchVisitor As text-input:
+        Default: =""
+        HintText: =T("checkout_search_hint")
+        X: =60
+        Y: =180
+        Width: =Parent.Width - 120
+        Height: =70
+        Size: =18
+        BorderRadius: =35
+        OnChange: |
+          =ClearCollect(colActiveVisits,
+            Filter(visman_visits,
+              statuscode = 'Visit Status (visman_visits)'.CheckedIn,
+              visman_actualarrival >= Today(),
+              StartsWith(visman_VisitorId.visman_fullname, txtSearchVisitor.Text)
+              Or StartsWith(visman_VisitorId.visman_company, txtSearchVisitor.Text)
+            )
+          )
+
+    - galActiveVisits As gallery:
+        Items: =colActiveVisits
+        Layout: =Layout.Vertical
+        X: =60
+        Y: =290
+        Width: =Parent.Width - 120
+        Height: =Parent.Height - 380
+        TemplateSize: =140
+
+        Children:
+          - lblName As label:
+              Text: =ThisItem.'Visitor Id'.visman_fullname
+              X: =20
+              Y: =20
+              Width: =Parent.Width - 220
+              Size: =20
+              Weight: =FontWeight.Semibold
+
+          - lblCompany As label:
+              Text: =ThisItem.'Visitor Id'.visman_company & " • Host: " & ThisItem.'Host Id'.visman_fullname
+              X: =20
+              Y: =60
+              Width: =Parent.Width - 220
+              Size: =14
+              Color: =RGBA(100, 110, 120, 1)
+
+          - lblArrival As label:
+              Text: ="Arrived: " & Text(ThisItem.visman_actualarrival, "hh:mm AM/PM")
+              X: =20
+              Y: =90
+              Width: =Parent.Width - 220
+              Size: =12
+              Color: =RGBA(140, 150, 160, 1)
+
+          - btnCheckOut As button:
+              Text: =T("checkout_action")
+              X: =Parent.Width - 200
+              Y: =40
+              Width: =180
+              Height: =60
+              Fill: =RGBA(200, 60, 60, 1)
+              Color: =RGBA(255, 255, 255, 1)
+              BorderThickness: =0
+              RadiusTopLeft: =30
+              Size: =14
+              OnSelect: |
+                =Patch(visman_visits, ThisItem, {
+                  visman_actualdeparture: Now(),
+                  statuscode: 'Visit Status (visman_visits)'.CheckedOut
+                });
+                Notify(T("checkout_success"), NotificationType.Success);
+                Refresh(visman_visits);
+                ClearCollect(colActiveVisits,
+                  Filter(visman_visits,
+                    statuscode = 'Visit Status (visman_visits)'.CheckedIn,
+                    visman_actualarrival >= Today()
+                  )
+                );

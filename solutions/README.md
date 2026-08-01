@@ -33,21 +33,43 @@ solutions/
 │   │   ├── Solution.xml
 │   │   ├── Customizations.xml
 │   │   └── Relationships.xml
-│   ├── Entities/                         ← Table definitions
-│   │   └── visman_visitor/Entity.xml     ← Full reference example
+│   ├── Entities/                         ← Table definitions (19 tables — all auto-generated)
+│   │   ├── visman_visitor/Entity.xml
+│   │   ├── visman_visit/Entity.xml
+│   │   ├── ... (17 more auto-generated from schema/tables.json)
 │   ├── Workflows/                        ← Cloud Flow JSON templates
-│   │   ├── F01_NotifyHostVisitorArrived.json
-│   │   ├── F02_GenerateQRCode.json
-│   │   ├── F05_PreRegistrationApproval.json
-│   │   └── README.md
-│   ├── CanvasApps/                       ← Canvas Apps YAML source
-│   │   └── visman_ReceptionApp/
+│   │   ├── F01_NotifyHostVisitorArrived.json       ✅ Full
+│   │   ├── F02_GenerateQRCode.json                  ✅ Full
+│   │   ├── F03_VIPApproval.json                     ✅ Full
+│   │   ├── F04_SendEmailOTP.json                    ✅ Full
+│   │   ├── F05_PreRegistrationApproval.json         ✅ Full
+│   │   ├── F06_AnomalyDetection.json                ✅ Full
+│   │   ├── F08_BlacklistAlert.json                  ✅ Full
+│   │   ├── F11_DataRetentionPurge.json              ✅ Full
+│   │   ├── F16_FaceVerification.json                ✅ Full
+│   │   ├── F22_UniversalPrintBadge.json             ✅ Full
+│   │   ├── F28_CopilotBotOrchestrator.json          ✅ Full
+│   │   └── README.md                                (23 more as skeleton)
+│   ├── CanvasApps/                       ← Canvas Apps YAML source (2 apps)
+│   │   ├── visman_ReceptionApp/          ← Reception (staff)
+│   │   │   ├── CanvasManifest.json
+│   │   │   ├── Src/App.pa.yaml
+│   │   │   ├── Src/ScreenWelcome.pa.yaml
+│   │   │   ├── Src/ScreenRegisterVisitor.pa.yaml
+│   │   │   ├── Src/ScreenActiveVisitors.pa.yaml
+│   │   │   ├── Src/ScreenCheckOut.pa.yaml
+│   │   │   ├── Src/Components/cmpHeader.pa.yaml
+│   │   │   └── Src/Components/cmpVisitorCard.pa.yaml
+│   │   └── visman_KioskApp/               ← 🆕 Self-service kiosk
 │   │       ├── CanvasManifest.json
 │   │       ├── Src/App.pa.yaml
-│   │       ├── Src/ScreenWelcome.pa.yaml
-│   │       ├── Src/ScreenRegisterVisitor.pa.yaml
-│   │       ├── Src/ScreenActiveVisitors.pa.yaml
-│   │       ├── Src/Components/cmpHeader.pa.yaml
+│   │       ├── Src/ScreenIdle.pa.yaml
+│   │       ├── Src/ScreenLanguageSelect.pa.yaml
+│   │       ├── Src/ScreenCheckInChoice.pa.yaml
+│   │       ├── Src/ScreenFaceCapture.pa.yaml
+│   │       ├── Src/ScreenBadgePrint.pa.yaml
+│   │       ├── Src/ScreenGoodbye.pa.yaml
+│   │       └── Src/Screen{ScanQR,WalkInForm,OTPVerify}.pa.yaml (skeleton)
 │   │       └── README.md
 │   ├── EnvironmentVariables/
 │   │   └── environmentvariables.json

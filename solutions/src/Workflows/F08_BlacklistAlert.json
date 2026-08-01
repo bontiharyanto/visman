@@ -1,0 +1,159 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_DataverseRef" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_TeamsRef" },
+        "api": { "name": "shared_teams" }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "visman_OutlookRef" },
+        "api": { "name": "shared_office365" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "When_Blacklist_Match_Detected": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "visitorId": { "type": "string" },
+                "visitorName": { "type": "string" },
+                "matchedBlacklistId": { "type": "string" },
+                "reason": { "type": "string" },
+                "severity": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+                "attemptLocation": { "type": "string" }
+              },
+              "required": ["visitorName", "matchedBlacklistId", "reason", "severity"]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_Blacklist_Details": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "GetItem", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_blacklists",
+              "recordId": "@triggerBody()?['matchedBlacklistId']"
+            }
+          }
+        },
+        "Get_Security_Team_Contacts": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_settings",
+              "$filter": "visman_key eq 'SECURITY_TEAM_EMAILS' or visman_key eq 'SECURITY_TEAMS_CHANNEL'",
+              "$top": 5
+            }
+          }
+        },
+        "Log_Blacklist_Alert": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord", "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps" },
+            "parameters": {
+              "entityName": "visman_logs",
+              "item/visman_action": "BLACKLIST_MATCH",
+              "item/visman_severity": "@triggerBody()?['severity']",
+              "item/visman_timestamp": "@utcNow()",
+              "item/visman_details": "@{concat('Blacklist match: ', triggerBody()?['visitorName'], ' | Reason: ', triggerBody()?['reason'], ' | Location: ', coalesce(triggerBody()?['attemptLocation'], 'Unknown'))}",
+              "item/visman_relatedrecordid": "@triggerBody()?['matchedBlacklistId']"
+            }
+          },
+          "runAfter": { "Get_Blacklist_Details": ["Succeeded"] }
+        },
+        "Route_By_Severity": {
+          "type": "Switch",
+          "expression": "@triggerBody()?['severity']",
+          "cases": {
+            "Critical": {
+              "case": "Critical",
+              "actions": {
+                "Post_Adaptive_Card_Security_Channel": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": { "connectionName": "shared_teams", "operationId": "PostAdaptiveCardAndWaitForAResponse", "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams" },
+                    "parameters": {
+                      "poster": "Flow bot",
+                      "location": "Channel",
+                      "body/messageBody": "🚨 CRITICAL: Blacklisted Visitor Attempt @ @{triggerBody()?['attemptLocation']} — @{triggerBody()?['visitorName']} — Reason: @{triggerBody()?['reason']} — IMMEDIATE ACTION REQUIRED"
+                    }
+                  }
+                },
+                "Send_SMS_Critical": {
+                  "type": "Compose",
+                  "description": "Placeholder for Twilio/Azure Communication Service SMS trigger",
+                  "inputs": {
+                    "action": "SEND_SMS_TO_ONCALL",
+                    "message": "@{concat('VisMan CRITICAL: ', triggerBody()?['visitorName'], ' blacklisted attempt @ ', triggerBody()?['attemptLocation'])}"
+                  }
+                }
+              }
+            },
+            "High": {
+              "case": "High",
+              "actions": {
+                "Email_Security_High": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": { "connectionName": "shared_office365", "operationId": "SendEmailV2", "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365" },
+                    "parameters": {
+                      "emailMessage/To": "@{coalesce(first(filter(outputs('Get_Security_Team_Contacts')?['body/value'], item => item?['visman_key'] == 'SECURITY_TEAM_EMAILS'))?['visman_value'], 'security@example.com')}",
+                      "emailMessage/Subject": "⚠️ HIGH: Blacklist Match — @{triggerBody()?['visitorName']}",
+                      "emailMessage/Body": "<html><body style='font-family:Segoe UI;'><h2 style='color:#d32f2f;'>Blacklist Match Detected</h2><table><tr><td><b>Visitor:</b></td><td>@{triggerBody()?['visitorName']}</td></tr><tr><td><b>Reason:</b></td><td>@{triggerBody()?['reason']}</td></tr><tr><td><b>Location:</b></td><td>@{triggerBody()?['attemptLocation']}</td></tr><tr><td><b>Time:</b></td><td>@{utcNow()}</td></tr></table><p>Please investigate immediately.</p></body></html>",
+                      "emailMessage/Importance": "High"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "actions": {
+              "Email_Security_Default": {
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": { "connectionName": "shared_office365", "operationId": "SendEmailV2", "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365" },
+                  "parameters": {
+                    "emailMessage/To": "security@example.com",
+                    "emailMessage/Subject": "Blacklist Notice — @{triggerBody()?['visitorName']}",
+                    "emailMessage/Body": "Standard blacklist match logged. Details: @{triggerBody()?['reason']}"
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": { "Log_Blacklist_Alert": ["Succeeded"] }
+        },
+        "Respond_OK": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "body": { "success": true, "alertLogged": true, "severity": "@triggerBody()?['severity']" }
+          },
+          "runAfter": { "Route_By_Severity": ["Succeeded"] }
+        }
+      }
+    }
+  }
+}

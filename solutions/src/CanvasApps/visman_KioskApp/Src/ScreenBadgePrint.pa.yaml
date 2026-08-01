@@ -1,0 +1,116 @@
+ScreenBadgePrint As screen:
+  Fill: =RGBA(248, 250, 252, 1)
+  OnVisible: |
+    =ResetIdle();
+    UpdateContext({ locPrintStatus: "PRINTING", locPrintJobId: "" });
+    // Trigger F22 Universal Print flow
+    Set(gblPrintResult,
+      F22_UniversalPrintBadge.Run(
+        gblFlowState.VisitId,
+        "Standard",
+        LookUp(visman_settings, visman_key = "DEFAULT_PRINTER_ID").visman_value,
+        1
+      )
+    );
+    UpdateContext({
+      locPrintStatus: If(gblPrintResult.success, "SUCCESS", "FAILED"),
+      locPrintJobId: gblPrintResult.printJobRecordId
+    });
+
+  Children:
+    - lblStatusTitle As label:
+        Text: |
+          =Switch(locPrintStatus,
+            "PRINTING", T("kiosk_badge_printing"),
+            "SUCCESS", T("kiosk_badge_ready"),
+            "FAILED", T("kiosk_badge_failed")
+          )
+        X: =0
+        Y: =200
+        Width: =Parent.Width
+        Height: =120
+        Color: =RGBA(15, 76, 129, 1)
+        Size: =42
+        Weight: =FontWeight.Bold
+        Align: =Align.Center
+
+    - iconStatus As icon:
+        Icon: |
+          =Switch(locPrintStatus,
+            "PRINTING", Icon.Reload,
+            "SUCCESS", Icon.CheckBadge,
+            "FAILED", Icon.Warning
+          )
+        X: =(Parent.Width - 300) / 2
+        Y: =400
+        Width: =300
+        Height: =300
+        Color: |
+          =Switch(locPrintStatus,
+            "PRINTING", RGBA(15, 76, 129, 1),
+            "SUCCESS", RGBA(15, 165, 100, 1),
+            "FAILED", RGBA(200, 50, 50, 1)
+          )
+
+    - lblInstructions As label:
+        Text: |
+          =Switch(locPrintStatus,
+            "PRINTING", T("kiosk_badge_wait"),
+            "SUCCESS", T("kiosk_badge_collect"),
+            "FAILED", T("kiosk_badge_ask_staff")
+          )
+        X: =40
+        Y: =780
+        Width: =Parent.Width - 80
+        Height: =140
+        Color: =RGBA(60, 70, 80, 1)
+        Size: =24
+        Align: =Align.Center
+
+    - btnContinue As button:
+        Text: =T("common_continue")
+        X: =(Parent.Width - 400) / 2
+        Y: =1300
+        Width: =400
+        Height: =100
+        Fill: =RGBA(15, 76, 129, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =50
+        RadiusTopRight: =50
+        RadiusBottomLeft: =50
+        RadiusBottomRight: =50
+        Size: =26
+        Weight: =FontWeight.Bold
+        Visible: =locPrintStatus <> "PRINTING"
+        OnSelect: |
+          =Set(gblFlowState, Patch(gblFlowState, {BadgePrinted: locPrintStatus = "SUCCESS"}));
+          // Update visit record with check-in
+          Patch(visman_visits,
+            LookUp(visman_visits, visman_visitid = gblFlowState.VisitId),
+            {
+              visman_actualarrival: Now(),
+              statuscode: 'Visit Status (visman_visits)'.CheckedIn,
+              visman_kioskdeviceid: gblKioskDevice.DeviceId
+            }
+          );
+          Navigate(ScreenGoodbye, ScreenTransition.Cover);
+
+    - lblAutoAdvance As label:
+        Text: |
+          ="Auto-continuing in " & Max(0, 20 - DateDiff(gblKioskDevice.LastActivity, Now(), TimeUnit.Seconds)) & " seconds..."
+        X: =0
+        Y: =1420
+        Width: =Parent.Width
+        Height: =40
+        Color: =RGBA(120, 130, 140, 1)
+        Size: =16
+        Align: =Align.Center
+        Visible: =locPrintStatus = "SUCCESS"
+
+    - timerAutoAdvance As timer:
+        Duration: =20000
+        AutoStart: =locPrintStatus = "SUCCESS"
+        Repeat: =false
+        Visible: =false
+        OnTimerEnd: =Select(btnContinue)

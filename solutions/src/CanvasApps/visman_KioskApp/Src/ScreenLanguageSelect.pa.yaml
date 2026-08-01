@@ -1,0 +1,78 @@
+ScreenLanguageSelect As screen:
+  Fill: =RGBA(248, 250, 252, 1)
+  OnVisible: |
+    =ResetIdle();
+    Reset(galLanguages);
+
+  Children:
+    - lblTitle As label:
+        Text: ="Select Your Language / Pilih Bahasa"
+        X: =0
+        Y: =120
+        Width: =Parent.Width
+        Height: =80
+        Color: =RGBA(15, 76, 129, 1)
+        Size: =32
+        Weight: =FontWeight.Bold
+        Align: =Align.Center
+        Font: =Font.'Segoe UI'
+
+    - galLanguages As gallery:
+        Items: |
+          =Table(
+            { Code: "en", Name: "English", Flag: "🇺🇸" },
+            { Code: "id", Name: "Bahasa Indonesia", Flag: "🇮🇩" },
+            { Code: "zh", Name: "中文", Flag: "🇨🇳" },
+            { Code: "ja", Name: "日本語", Flag: "🇯🇵" },
+            { Code: "ar", Name: "العربية", Flag: "🇸🇦" },
+            { Code: "es", Name: "Español", Flag: "🇪🇸" }
+          )
+        Layout: =Layout.Vertical
+        X: =100
+        Y: =300
+        Width: =Parent.Width - 200
+        Height: =1300
+        TemplateSize: =160
+        TemplatePadding: =12
+
+        Children:
+          - btnLangItem As button:
+              Text: =ThisItem.Flag & "   " & ThisItem.Name
+              X: =0
+              Y: =0
+              Width: =Parent.TemplateWidth
+              Height: =Parent.TemplateSize - 12
+              Fill: =RGBA(255, 255, 255, 1)
+              HoverFill: =RGBA(230, 240, 255, 1)
+              PressedFill: =RGBA(15, 76, 129, 1)
+              PressedColor: =RGBA(255, 255, 255, 1)
+              Color: =RGBA(30, 30, 30, 1)
+              BorderThickness: =2
+              BorderColor: =RGBA(200, 210, 220, 1)
+              RadiusTopLeft: =12
+              RadiusTopRight: =12
+              RadiusBottomLeft: =12
+              RadiusBottomRight: =12
+              Size: =28
+              Align: =Align.Left
+              PaddingLeft: =40
+              OnSelect: |
+                =ResetIdle();
+                Set(gblLanguage, ThisItem.Code);
+                ClearCollect(colTranslations, Filter(visman_language_resources, visman_lang = ThisItem.Code));
+                Set(gblFlowState, Patch(gblFlowState, {StartTime: Coalesce(gblFlowState.StartTime, Now())}));
+                Navigate(ScreenCheckInChoice, ScreenTransition.Cover);
+
+    - btnBackHome As button:
+        Text: =""
+        Icon: =Icon.Cancel
+        X: =60
+        Y: =60
+        Width: =80
+        Height: =80
+        Fill: =RGBA(230, 230, 230, 1)
+        RadiusTopLeft: =40
+        RadiusTopRight: =40
+        RadiusBottomLeft: =40
+        RadiusBottomRight: =40
+        OnSelect: =Navigate(ScreenIdle, ScreenTransition.UnCover)

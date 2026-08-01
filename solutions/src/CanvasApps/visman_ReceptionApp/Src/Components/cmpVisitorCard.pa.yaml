@@ -1,0 +1,148 @@
+cmpVisitorCard As component:
+  # Reusable visitor card — used in galleries (ScreenActiveVisitors, ScreenCheckOut)
+
+  Properties:
+    - FullName:
+        Type: =Text
+        Default: ="Guest Name"
+    - Company:
+        Type: =Text
+        Default: =""
+    - HostName:
+        Type: =Text
+        Default: =""
+    - ArrivalTime:
+        Type: =DateTime
+        Default: =Now()
+    - Status:
+        Type: =Text
+        Default: ="CheckedIn"
+    - IsVIP:
+        Type: =Boolean
+        Default: =false
+    - PhotoUrl:
+        Type: =Text
+        Default: =""
+    - OnCheckOutSelect:
+        Type: =Behavior
+        Default: |
+          =Notify("Check-out selected", NotificationType.Information)
+    - OnDetailsSelect:
+        Type: =Behavior
+        Default: |
+          =Notify("Details selected", NotificationType.Information)
+
+  Children:
+    - rectBackground As rectangle:
+        Fill: =RGBA(255, 255, 255, 1)
+        X: =0
+        Y: =0
+        Width: =Parent.Width
+        Height: =Parent.Height
+        BorderThickness: =1
+        BorderColor: =RGBA(230, 235, 240, 1)
+        RadiusTopLeft: =12
+        RadiusTopRight: =12
+        RadiusBottomLeft: =12
+        RadiusBottomRight: =12
+
+    - imgPhoto As image:
+        Image: =If(!IsBlank(Parent.PhotoUrl), Parent.PhotoUrl, SampleImage)
+        X: =20
+        Y: =20
+        Width: =80
+        Height: =80
+        ImagePosition: =ImagePosition.Fill
+
+    - lblName As label:
+        Text: =Parent.FullName
+        X: =120
+        Y: =20
+        Width: =Parent.Width - 340
+        Height: =35
+        Size: =18
+        Weight: =FontWeight.Semibold
+        Color: =RGBA(30, 30, 30, 1)
+
+    - iconVIP As icon:
+        Icon: =Icon.Star
+        X: =120 + 200
+        Y: =25
+        Width: =25
+        Height: =25
+        Color: =RGBA(255, 180, 0, 1)
+        Visible: =Parent.IsVIP
+
+    - lblCompany As label:
+        Text: =Parent.Company & " • " & Parent.HostName
+        X: =120
+        Y: =58
+        Width: =Parent.Width - 340
+        Height: =25
+        Size: =13
+        Color: =RGBA(100, 110, 120, 1)
+
+    - lblArrival As label:
+        Text: |
+          ="Arrived: " & Text(Parent.ArrivalTime, "hh:mm AM/PM") & " (" & 
+           If(DateDiff(Parent.ArrivalTime, Now(), TimeUnit.Minutes) < 60,
+             DateDiff(Parent.ArrivalTime, Now(), TimeUnit.Minutes) & "m ago",
+             Round(DateDiff(Parent.ArrivalTime, Now(), TimeUnit.Minutes) / 60, 1) & "h ago"
+           ) & ")"
+        X: =120
+        Y: =85
+        Width: =Parent.Width - 340
+        Height: =25
+        Size: =11
+        Color: =RGBA(140, 150, 160, 1)
+
+    - lblStatusBadge As label:
+        Text: =Parent.Status
+        X: =Parent.Width - 200
+        Y: =20
+        Width: =80
+        Height: =30
+        Size: =11
+        Weight: =FontWeight.Bold
+        Fill: |
+          =Switch(Parent.Status,
+            "CheckedIn", RGBA(15, 165, 100, 0.15),
+            "CheckedOut", RGBA(100, 100, 100, 0.15),
+            "PreRegistered", RGBA(15, 76, 129, 0.15),
+            RGBA(200, 200, 200, 0.15)
+          )
+        Color: |
+          =Switch(Parent.Status,
+            "CheckedIn", RGBA(15, 165, 100, 1),
+            "CheckedOut", RGBA(100, 100, 100, 1),
+            "PreRegistered", RGBA(15, 76, 129, 1),
+            RGBA(100, 100, 100, 1)
+          )
+        Align: =Align.Center
+        BorderRadius: =15
+
+    - btnDetails As button:
+        Text: =""
+        X: =Parent.Width - 110
+        Y: =20
+        Width: =90
+        Height: =40
+        Fill: =RGBA(240, 245, 250, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =20
+        OnSelect: =Parent.OnDetailsSelect
+        Icon: =Icon.Details
+
+    - btnCheckOut As button:
+        Text: =""
+        X: =Parent.Width - 110
+        Y: =70
+        Width: =90
+        Height: =40
+        Fill: =RGBA(255, 235, 235, 1)
+        Color: =RGBA(200, 50, 50, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =20
+        Icon: =Icon.Cancel
+        Visible: =Parent.Status = "CheckedIn"
+        OnSelect: =Parent.OnCheckOutSelect

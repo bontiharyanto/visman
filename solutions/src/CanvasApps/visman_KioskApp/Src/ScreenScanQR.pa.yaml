@@ -1,0 +1,45 @@
+ScreenScanQR As screen:
+  Fill: =RGBA(30, 40, 50, 1)
+  OnVisible: |
+    =ResetIdle();
+    UpdateContext({ locQRResult: "", locScanning: true });
+
+  # -------------------------------------------------------------------------
+  # PLACEHOLDER SCREEN — QR scanning implementation
+  # -------------------------------------------------------------------------
+  # Full implementation requires:
+  # 1. Barcode component (PowerApps built-in AI Builder or 3rd-party PCF)
+  # 2. Parse QR payload JSON { visitId, visitorId, hostId, signature }
+  # 3. Validate signature (HMAC via F2 flow OR client-side with shared secret)
+  # 4. Look up visit record → verify status=Approved & expected today
+  # 5. Set gblFlowState.VisitId / VisitorId
+  # 6. If face enrolment exists → Navigate(ScreenFaceCapture) else ScreenBadgePrint
+  #
+  # Reference: docs/POWER_APPS_KIOSK.md § "QR Code Scanning"
+  # -------------------------------------------------------------------------
+
+  Children:
+    - lblPlaceholder As label:
+        Text: |
+          ="🚧 QR Scan Screen — Skeleton" & Char(10) & Char(10) & 
+           "Add AI Builder Barcode Scanner PCF here." & Char(10) & 
+           "See src/CanvasApps/visman_KioskApp/Src/ScreenScanQR.pa.yaml"
+        X: =0
+        Y: =Parent.Height / 2 - 200
+        Width: =Parent.Width
+        Height: =400
+        Color: =RGBA(255, 255, 255, 1)
+        Size: =22
+        Align: =Align.Center
+
+    - btnBack As button:
+        Text: =T("common_back")
+        X: =60
+        Y: =Parent.Height - 140
+        Width: =200
+        Height: =80
+        Fill: =RGBA(50, 60, 70, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =40
+        OnSelect: =Back()
