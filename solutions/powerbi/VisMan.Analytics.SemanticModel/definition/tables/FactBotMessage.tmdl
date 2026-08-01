@@ -1,0 +1,106 @@
+table FactBotMessage
+  lineageTag: fact-botmsg-001
+
+  measure 'Bot Sessions' = 
+      DISTINCTCOUNT(FactBotMessage[SessionId])
+    formatString: #,0
+    displayFolder: Bot\Volume
+
+  measure 'Bot Messages' = 
+      COUNTROWS(FactBotMessage)
+    formatString: #,0
+    displayFolder: Bot\Volume
+
+  measure 'Bot Handoff Rate %' = 
+      DIVIDE(
+        CALCULATE(DISTINCTCOUNT(FactBotMessage[SessionId]), RELATED(DimBotSession[HandoffOccurred]) = TRUE()),
+        DISTINCTCOUNT(FactBotMessage[SessionId])
+      )
+    formatString: 0.00%
+    displayFolder: Bot\Quality
+
+  measure 'Avg Response Latency (s)' = 
+      AVERAGE(FactBotMessage[LatencyMs]) / 1000
+    formatString: #,0.00
+    displayFolder: Bot\Quality
+
+  measure 'LLM Cost Daily (USD)' = 
+      /// GPT-4o pricing: $2.5 per 1M input tokens, $10 per 1M output.
+      /// Simplified: blended $0.000015 per token (mid-estimate).
+      SUMX(FactBotMessage, FactBotMessage[TokensUsed] * 0.000015)
+    formatString: $#,0.00
+    displayFolder: Bot\Cost
+
+  measure 'LLM Cost MTD (USD)' = 
+      CALCULATE([LLM Cost Daily (USD)], DATESMTD(DimDate[Date]))
+    formatString: $#,0.00
+    displayFolder: Bot\Cost
+
+  measure 'Bot Deflection Rate %' = 
+      /// Sessions ending without human handoff
+      DIVIDE(
+        CALCULATE(DISTINCTCOUNT(FactBotMessage[SessionId]), RELATED(DimBotSession[HandoffOccurred]) = FALSE()),
+        DISTINCTCOUNT(FactBotMessage[SessionId])
+      )
+    formatString: 0.00%
+    displayFolder: Bot\Quality
+
+  column MessageId
+    dataType: string
+    lineageTag: msg-pk
+    summarizeBy: none
+    sourceColumn: visman_bot_messageid
+
+  column SessionId
+    dataType: string
+    lineageTag: msg-session
+    summarizeBy: none
+    sourceColumn: _visman_sessionid_value
+
+  column Role
+    dataType: string
+    lineageTag: msg-role
+    summarizeBy: none
+    sourceColumn: visman_role
+    /// Values: user=1, assistant=2, system=3
+
+  column TokensUsed
+    dataType: int64
+    lineageTag: msg-tokens
+    summarizeBy: sum
+    sourceColumn: visman_tokensused
+
+  column LatencyMs
+    dataType: int64
+    lineageTag: msg-latency
+    summarizeBy: average
+    sourceColumn: visman_latencyms
+
+  column Channel
+    dataType: string
+    lineageTag: msg-channel
+    summarizeBy: none
+    sourceColumn: visman_channel
+
+  column Language
+    dataType: string
+    lineageTag: msg-lang
+    summarizeBy: none
+    sourceColumn: visman_language
+
+  column Timestamp
+    dataType: dateTime
+    lineageTag: msg-ts
+    summarizeBy: none
+    sourceColumn: visman_timestamp
+    formatString: General Date
+
+  partition FactBotMessage-Partition = m
+    mode: import
+    source =
+      let
+        Source = CommonDataService.Database("YOUR-ENV.crm.dynamics.com"),
+        Nav = Source{[Schema="dbo", Item="visman_bot_message"]}[Data],
+        FilterRecent = Table.SelectRows(Nav, each [visman_timestamp] >= Date.AddDays(DateTime.LocalNow(), -180))
+      in
+        FilterRecent

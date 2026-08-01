@@ -1,0 +1,183 @@
+table FactVisit
+  lineageTag: fact-visit-001
+  
+  measure 'Total Visitors' = DISTINCTCOUNT(FactVisit[VisitId])
+    formatString: #,0
+    displayFolder: Visitors\Counts
+
+  measure 'Total Visitors Today' = 
+      CALCULATE(
+        [Total Visitors],
+        FactVisit[VisitDate] = TODAY()
+      )
+    formatString: #,0
+    displayFolder: Visitors\Counts
+
+  measure 'Total Visitors MTD' = 
+      CALCULATE(
+        [Total Visitors],
+        DATESMTD(DimDate[Date])
+      )
+    formatString: #,0
+    displayFolder: Visitors\Time Intelligence
+
+  measure 'Total Visitors YTD' = 
+      CALCULATE(
+        [Total Visitors],
+        DATESYTD(DimDate[Date])
+      )
+    formatString: #,0
+    displayFolder: Visitors\Time Intelligence
+
+  measure 'Visitors YoY %' = 
+      VAR CurrentYear = [Total Visitors]
+      VAR PriorYear = CALCULATE([Total Visitors], SAMEPERIODLASTYEAR(DimDate[Date]))
+      RETURN DIVIDE(CurrentYear - PriorYear, PriorYear)
+    formatString: 0.00%;-0.00%;0.00%
+    displayFolder: Visitors\Time Intelligence
+
+  measure 'VIP Visitors' = 
+      CALCULATE([Total Visitors], FactVisit[IsVIP] = TRUE())
+    formatString: #,0
+    displayFolder: Visitors\Segments
+
+  measure 'VIP Ratio %' = 
+      DIVIDE([VIP Visitors], [Total Visitors])
+    formatString: 0.00%
+    displayFolder: Visitors\Segments
+
+  measure 'Walk-in Visitors' = 
+      CALCULATE([Total Visitors], FactVisit[CheckInMethod] = "WalkIn")
+    formatString: #,0
+    displayFolder: Visitors\Segments
+
+  measure 'Pre-registered Visitors' = 
+      CALCULATE([Total Visitors], FactVisit[CheckInMethod] IN {"QR", "Portal"})
+    formatString: #,0
+    displayFolder: Visitors\Segments
+
+  measure 'Avg Check-in Duration (min)' = 
+      AVERAGEX(
+        FILTER(FactVisit, NOT ISBLANK(FactVisit[ActualDeparture]) && NOT ISBLANK(FactVisit[ActualArrival])),
+        DATEDIFF(FactVisit[ActualArrival], FactVisit[ActualDeparture], MINUTE)
+      )
+    formatString: #,0.0
+    displayFolder: Visitors\Duration
+
+  measure 'Median Dwell Time (min)' = 
+      MEDIANX(
+        FILTER(FactVisit, NOT ISBLANK(FactVisit[ActualDeparture])),
+        DATEDIFF(FactVisit[ActualArrival], FactVisit[ActualDeparture], MINUTE)
+      )
+    formatString: #,0.0
+    displayFolder: Visitors\Duration
+
+  measure 'Overdue Check-outs' = 
+      /// Visitors still checked-in >8 hours after arrival
+      CALCULATE(
+        [Total Visitors],
+        FactVisit[Status] = "CheckedIn",
+        DATEDIFF(FactVisit[ActualArrival], NOW(), HOUR) > 8
+      )
+    formatString: #,0
+    displayFolder: Visitors\Operations
+
+  measure 'Repeat Visitors %' = 
+      /// % of visitors who have visited >1 time in last 90 days
+      VAR VisitorsWith2Plus = 
+        CALCULATE(
+          DISTINCTCOUNT(DimVisitor[VisitorId]),
+          FILTER(
+            SUMMARIZE(FactVisit, DimVisitor[VisitorId], "VisitCount", DISTINCTCOUNT(FactVisit[VisitId])),
+            [VisitCount] >= 2
+          ),
+          DATESINPERIOD(DimDate[Date], TODAY(), -90, DAY)
+        )
+      VAR TotalUniqueVisitors = 
+        CALCULATE(DISTINCTCOUNT(DimVisitor[VisitorId]), DATESINPERIOD(DimDate[Date], TODAY(), -90, DAY))
+      RETURN DIVIDE(VisitorsWith2Plus, TotalUniqueVisitors)
+    formatString: 0.00%
+    displayFolder: Visitors\Retention
+
+  column VisitId
+    dataType: string
+    lineageTag: visitid-col
+    summarizeBy: none
+    sourceColumn: visitid
+
+  column VisitDate
+    dataType: dateTime
+    lineageTag: visitdate-col
+    summarizeBy: none
+    sourceColumn: visitdate
+    formatString: Long Date
+
+  column VisitorId
+    dataType: string
+    lineageTag: visitor-fk
+    summarizeBy: none
+    sourceColumn: _visman_visitorid_value
+
+  column HostId
+    dataType: string
+    lineageTag: host-fk
+    summarizeBy: none
+    sourceColumn: _visman_hostid_value
+
+  column IsVIP
+    dataType: boolean
+    lineageTag: isvip-col
+    summarizeBy: none
+    sourceColumn: visman_isvip
+
+  column CheckInMethod
+    dataType: string
+    lineageTag: checkinmethod-col
+    summarizeBy: none
+    sourceColumn: visman_checkinmethod
+
+  column Status
+    dataType: string
+    lineageTag: status-col
+    summarizeBy: none
+    sourceColumn: statusreason
+
+  column ActualArrival
+    dataType: dateTime
+    lineageTag: actualarrival-col
+    summarizeBy: none
+    sourceColumn: visman_actualarrival
+
+  column ActualDeparture
+    dataType: dateTime
+    lineageTag: actualdeparture-col
+    summarizeBy: none
+    sourceColumn: visman_actualdeparture
+
+  column ExpectedArrival
+    dataType: dateTime
+    lineageTag: expectedarrival-col
+    summarizeBy: none
+    sourceColumn: visman_expectedarrival
+
+  column Purpose
+    dataType: string
+    lineageTag: purpose-col
+    summarizeBy: none
+    sourceColumn: visman_purpose
+
+  column BuildingId
+    dataType: string
+    lineageTag: buildingid-col
+    summarizeBy: none
+    sourceColumn: visman_buildingid
+
+  partition FactVisit-Partition = m
+    mode: directQuery
+    source =
+      let
+        Source = CommonDataService.Database("YOUR-ENV.crm.dynamics.com"),
+        Nav = Source{[Schema="dbo", Item="visman_visit"]}[Data],
+        FilterHistorical = Table.SelectRows(Nav, each [visman_expectedarrival] >= Date.AddYears(DateTime.LocalNow(), -2))
+      in
+        FilterHistorical

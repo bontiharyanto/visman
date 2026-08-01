@@ -1,0 +1,9 @@
+# Placeholder page — full implementation follows same pattern as ExecutiveOverview.json
+{
+  "name": "DailyOperations",
+  "displayName": "Daily Operations",
+  "displayOption": "FitToPage",
+  "visualContainers": [
+    { "note": "Real-time page — DirectQuery mode required. Visuals: today's visitor grid, live check-in count, check-out overdue table, host workload." }
+  ]
+}

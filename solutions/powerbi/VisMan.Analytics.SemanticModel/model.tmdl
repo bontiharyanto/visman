@@ -1,0 +1,26 @@
+/// TMDL — Tabular Model Definition Language
+/// VisMan Analytics Semantic Model
+/// Compatible with Power BI Desktop v2.128+ (Feb 2024)
+
+model Model
+  culture: en-US
+  defaultPowerBIDataSourceVersion: powerBI_V3
+  discourageImplicitMeasures
+  sourceQueryCulture: en-US
+
+  annotation PBI_QueryOrder = ["FactVisit", "DimVisitor", "DimHost", "DimDate", "FactCheckIn", "FactFaceMatch", "FactAnomalyAlert", "FactBotMessage"]
+  annotation __PBI_TimeIntelligenceEnabled = 0
+
+  /// Corporate description
+  description: |
+    VisMan Analytics Semantic Model — real-time and historical visitor management insights.
+    
+    Star schema centered on FactVisit with conformed dimensions (DimVisitor, DimHost, DimDate).
+    Supplementary fact tables for check-in events, face matches, anomaly alerts, and bot conversations.
+    
+    All measures use time intelligence pattern with DimDate as USERELATIONSHIP-friendly date table.
+    RLS defined via visman_users_lookup pattern (see security roles).
+    
+    Refresh cadence:
+    - DirectQuery for real-time pages (today's visitors, active check-ins)
+    - Import mode for historical (last 2 years) with 4x/day refresh

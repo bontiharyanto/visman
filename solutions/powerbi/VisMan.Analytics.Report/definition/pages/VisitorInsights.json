@@ -1,0 +1,8 @@
+{
+  "name": "VisitorInsights",
+  "displayName": "Visitor Insights",
+  "displayOption": "FitToPage",
+  "visualContainers": [
+    { "note": "Placeholder — see BLUEPRINT: Company distribution treemap, purpose word cloud (external visual), repeat visitor cohort matrix, geo map." }
+  ]
+}

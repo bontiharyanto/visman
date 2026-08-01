@@ -1,0 +1,107 @@
+{
+  "name": "ExecutiveOverview",
+  "displayName": "Executive Overview",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "background": {
+    "color": "#F8FAFC",
+    "transparency": 0
+  },
+  "visualContainers": [
+    {
+      "name": "titleHeader",
+      "position": { "x": 24, "y": 16, "z": 100, "width": 1232, "height": 60 },
+      "visualType": "textbox",
+      "properties": {
+        "text": "🏢 VisMan — Executive Dashboard",
+        "textSize": 28,
+        "color": "#0F4C81",
+        "fontFamily": "Segoe UI Semibold"
+      }
+    },
+    {
+      "name": "kpiTodayVisitors",
+      "position": { "x": 24, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "Total Visitors Today",
+        "label": "Today's Visitors",
+        "icon": "person"
+      }
+    },
+    {
+      "name": "kpiVIP",
+      "position": { "x": 336, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "VIP Visitors",
+        "filter": { "date": "TODAY" },
+        "label": "VIP Today",
+        "icon": "star"
+      }
+    },
+    {
+      "name": "kpiCheckins",
+      "position": { "x": 648, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "Total Visitors",
+        "filter": { "status": "CheckedIn" },
+        "label": "Currently On-site",
+        "icon": "location"
+      }
+    },
+    {
+      "name": "kpiAvgDuration",
+      "position": { "x": 960, "y": 100, "z": 100, "width": 296, "height": 140 },
+      "visualType": "card",
+      "properties": {
+        "measure": "Avg Check-in Duration (min)",
+        "label": "Avg Dwell (min)",
+        "icon": "clock"
+      }
+    },
+    {
+      "name": "chartVisitorTrend90d",
+      "position": { "x": 24, "y": 260, "z": 100, "width": 780, "height": 340 },
+      "visualType": "lineChart",
+      "properties": {
+        "title": "Visitor Trend (last 90 days)",
+        "xAxis": { "field": "DimDate.Date", "type": "date" },
+        "yAxis": { "measure": "Total Visitors" },
+        "series": [
+          { "measure": "Total Visitors", "color": "#0F4C81" },
+          { "measure": "VIP Visitors", "color": "#F5A623" }
+        ],
+        "trendLine": true
+      }
+    },
+    {
+      "name": "chartTopHosts",
+      "position": { "x": 820, "y": 260, "z": 100, "width": 436, "height": 340 },
+      "visualType": "barChart",
+      "properties": {
+        "title": "Top 10 Hosts (30d)",
+        "axis": { "field": "DimHost.FullName" },
+        "value": { "measure": "Total Visitors" },
+        "sort": { "field": "Total Visitors", "direction": "desc" },
+        "topN": 10
+      }
+    },
+    {
+      "name": "chartBuildingHeatmap",
+      "position": { "x": 24, "y": 620, "z": 100, "width": 1232, "height": 80 },
+      "visualType": "matrix",
+      "properties": {
+        "title": "Building Utilization Heatmap (Today by Hour)",
+        "rows": ["FactVisit.BuildingId"],
+        "columns": ["DimDate.HourOfDay"],
+        "values": [{ "measure": "Total Visitors" }],
+        "conditionalFormatting": {
+          "colorScale": { "min": "#F8FAFC", "max": "#0F4C81" }
+        }
+      }
+    }
+  ]
+}

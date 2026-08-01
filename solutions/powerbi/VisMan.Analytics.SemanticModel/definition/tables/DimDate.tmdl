@@ -1,0 +1,84 @@
+table DimDate
+  lineageTag: dim-date-001
+  dataCategory: Time
+
+  column Date
+    dataType: dateTime
+    lineageTag: date-col
+    summarizeBy: none
+    isKey
+    isNameInferred
+    formatString: Short Date
+
+  column Year
+    dataType: int64
+    lineageTag: year-col
+    summarizeBy: none
+
+  column MonthName
+    dataType: string
+    lineageTag: monthname-col
+    summarizeBy: none
+    sortByColumn: MonthNumber
+
+  column MonthNumber
+    dataType: int64
+    lineageTag: monthnum-col
+    summarizeBy: none
+    isHidden
+
+  column Quarter
+    dataType: string
+    lineageTag: quarter-col
+    summarizeBy: none
+
+  column WeekOfYear
+    dataType: int64
+    lineageTag: weekofyear-col
+    summarizeBy: none
+
+  column DayName
+    dataType: string
+    lineageTag: dayname-col
+    summarizeBy: none
+    sortByColumn: DayOfWeek
+
+  column DayOfWeek
+    dataType: int64
+    lineageTag: dayofweek-col
+    summarizeBy: none
+    isHidden
+
+  column IsWeekend
+    dataType: boolean
+    lineageTag: isweekend-col
+    summarizeBy: none
+
+  column IsBusinessHours
+    dataType: boolean
+    lineageTag: isbizhours-col
+    summarizeBy: none
+    /// Between 6AM-10PM local time
+
+  column FiscalYear
+    dataType: string
+    lineageTag: fiscalyear-col
+    summarizeBy: none
+    /// Configurable — see visman_setting.FISCAL_YEAR_START
+
+  partition DimDate-Partition = calculated
+    mode: import
+    source =
+      ADDCOLUMNS(
+        CALENDAR(DATE(2024, 1, 1), DATE(2030, 12, 31)),
+        "Year", YEAR([Date]),
+        "MonthName", FORMAT([Date], "MMMM"),
+        "MonthNumber", MONTH([Date]),
+        "Quarter", "Q" & QUARTER([Date]),
+        "WeekOfYear", WEEKNUM([Date], 2),
+        "DayName", FORMAT([Date], "dddd"),
+        "DayOfWeek", WEEKDAY([Date], 2),
+        "IsWeekend", WEEKDAY([Date], 2) > 5,
+        "IsBusinessHours", TRUE(),
+        "FiscalYear", "FY" & YEAR(EDATE([Date], 6))
+      )

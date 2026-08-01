@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "artifacts": [
+    {
+      "report": {
+        "path": "VisMan.Analytics.Report"
+      }
+    },
+    {
+      "semanticModel": {
+        "path": "VisMan.Analytics.SemanticModel"
+      }
+    }
+  ],
+  "settings": {
+    "enableAutoRecovery": true
+  }
+}
