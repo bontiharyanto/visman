@@ -1,0 +1,638 @@
+{
+  "$schema": "./tables.schema.json",
+  "publisher": {
+    "uniqueName": "bontiharyanto",
+    "displayName": "Bonti Haryanto",
+    "prefix": "visman",
+    "optionValuePrefix": 10000
+  },
+  "solution": {
+    "uniqueName": "VisMan",
+    "displayName": "VisMan — Visitor Management System",
+    "version": "2.0.0.0",
+    "managed": false
+  },
+  "tables": [
+    {
+      "logicalName": "visman_visitor",
+      "displayName": "Visitor",
+      "displayCollectionName": "Visitors",
+      "description": "Data pribadi tamu (visitor) — bisa dipakai ulang antar visit",
+      "version": "1.0",
+      "ownership": "UserOwned",
+      "hasActivities": true,
+      "hasNotes": true,
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_fullname",
+        "displayName": "Full Name",
+        "type": "string",
+        "maxLength": 200,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_email", "displayName": "Email", "type": "email", "maxLength": 100, "required": false },
+        { "logicalName": "visman_phone", "displayName": "Phone", "type": "phone", "maxLength": 20, "required": false },
+        { "logicalName": "visman_company", "displayName": "Company", "type": "string", "maxLength": 200 },
+        { "logicalName": "visman_idnumber", "displayName": "ID Number (KTP/Passport)", "type": "string", "maxLength": 50 },
+        { "logicalName": "visman_photo", "displayName": "Photo URL", "type": "url", "maxLength": 500 },
+        { "logicalName": "visman_language", "displayName": "Preferred Language", "type": "choice", "options": [
+          { "value": 100000000, "label": "Indonesian (id-ID)" },
+          { "value": 100000001, "label": "English (en-US)" },
+          { "value": 100000002, "label": "Chinese (zh-CN)" },
+          { "value": 100000003, "label": "Japanese (ja-JP)" },
+          { "value": 100000004, "label": "Arabic (ar-SA)" }
+        ], "defaultValue": 100000000 },
+        { "logicalName": "visman_type", "displayName": "Visitor Type", "type": "choice", "options": [
+          { "value": 100000000, "label": "Standard" },
+          { "value": 100000001, "label": "VIP" },
+          { "value": 100000002, "label": "Contractor" },
+          { "value": 100000003, "label": "Delivery" },
+          { "value": 100000004, "label": "Interviewee" }
+        ], "defaultValue": 100000000 },
+        { "logicalName": "visman_isblacklisted", "displayName": "Is Blacklisted", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_pdpconsent", "displayName": "PDP Consent Given", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_pdpconsentdate", "displayName": "PDP Consent Date", "type": "datetime" }
+      ]
+    },
+    {
+      "logicalName": "visman_host",
+      "displayName": "Host",
+      "displayCollectionName": "Hosts",
+      "description": "Karyawan/pegawai yang menerima tamu — link ke Entra ID user",
+      "version": "1.0",
+      "ownership": "UserOwned",
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_name",
+        "displayName": "Name",
+        "type": "string",
+        "maxLength": 200,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_email", "displayName": "Email", "type": "email", "required": true },
+        { "logicalName": "visman_department", "displayName": "Department", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_position", "displayName": "Position", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_officelocation", "displayName": "Office Location", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_phone", "displayName": "Phone", "type": "phone" },
+        { "logicalName": "visman_entraid", "displayName": "Entra ID (AAD Object ID)", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_isactive", "displayName": "Is Active", "type": "boolean", "defaultValue": true },
+        { "logicalName": "visman_notificationteams", "displayName": "Notify via Teams", "type": "boolean", "defaultValue": true },
+        { "logicalName": "visman_notificationemail", "displayName": "Notify via Email", "type": "boolean", "defaultValue": true },
+        { "logicalName": "visman_notificationsms", "displayName": "Notify via SMS", "type": "boolean", "defaultValue": false }
+      ]
+    },
+    {
+      "logicalName": "visman_visit",
+      "displayName": "Visit",
+      "displayCollectionName": "Visits",
+      "description": "Kunjungan tunggal — 1 tamu ke 1 host di 1 tanggal",
+      "version": "1.0",
+      "ownership": "UserOwned",
+      "hasActivities": true,
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_visitid_display",
+        "displayName": "Visit ID",
+        "type": "string",
+        "maxLength": 50,
+        "required": true,
+        "isAutoNumber": true,
+        "autoNumberFormat": "VIS-{DATETIMEUTC:yyyyMMdd}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_visitorid", "displayName": "Visitor", "type": "lookup", "targetTable": "visman_visitor", "required": true },
+        { "logicalName": "visman_hostid", "displayName": "Host", "type": "lookup", "targetTable": "visman_host", "required": true },
+        { "logicalName": "visman_visitdate", "displayName": "Visit Date", "type": "datetime", "required": true },
+        { "logicalName": "visman_expectedendtime", "displayName": "Expected End Time", "type": "datetime" },
+        { "logicalName": "visman_actualcheckinat", "displayName": "Actual Check-in At", "type": "datetime" },
+        { "logicalName": "visman_actualcheckoutat", "displayName": "Actual Check-out At", "type": "datetime" },
+        { "logicalName": "visman_purpose", "displayName": "Purpose", "type": "memo", "maxLength": 2000 },
+        { "logicalName": "visman_meetingroom", "displayName": "Meeting Room", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_status", "displayName": "Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "PreRegistered" },
+          { "value": 100000001, "label": "Approved" },
+          { "value": 100000002, "label": "CheckedIn" },
+          { "value": 100000003, "label": "InProgress" },
+          { "value": 100000004, "label": "CheckedOut" },
+          { "value": 100000005, "label": "Cancelled" },
+          { "value": 100000006, "label": "NoShow" },
+          { "value": 100000007, "label": "Rejected" }
+        ], "defaultValue": 100000000, "required": true },
+        { "logicalName": "visman_source", "displayName": "Source", "type": "choice", "options": [
+          { "value": 100000000, "label": "WalkIn" },
+          { "value": 100000001, "label": "Reception" },
+          { "value": 100000002, "label": "Portal" },
+          { "value": 100000003, "label": "Bot" },
+          { "value": 100000004, "label": "MobileApp" },
+          { "value": 100000005, "label": "Kiosk" },
+          { "value": 100000006, "label": "Voice" }
+        ], "defaultValue": 100000001 },
+        { "logicalName": "visman_isvip", "displayName": "Is VIP", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_requiresapproval", "displayName": "Requires Approval", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_approvedby", "displayName": "Approved By", "type": "lookup", "targetTable": "systemuser" },
+        { "logicalName": "visman_approvalstatus", "displayName": "Approval Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "NotRequired" },
+          { "value": 100000001, "label": "Pending" },
+          { "value": 100000002, "label": "Approved" },
+          { "value": 100000003, "label": "Rejected" }
+        ], "defaultValue": 100000000 },
+        { "logicalName": "visman_qrcode", "displayName": "QR Code (Base64)", "type": "memo", "maxLength": 8000 },
+        { "logicalName": "visman_bookingreference", "displayName": "Booking Reference", "type": "string", "maxLength": 50 }
+      ]
+    },
+    {
+      "logicalName": "visman_badge",
+      "displayName": "Badge",
+      "displayCollectionName": "Badges",
+      "description": "Badge fisik yang dicetak untuk tamu",
+      "version": "1.0",
+      "ownership": "UserOwned",
+      "primaryColumn": {
+        "logicalName": "visman_badgenumber",
+        "displayName": "Badge Number",
+        "type": "string",
+        "maxLength": 20,
+        "isAutoNumber": true,
+        "autoNumberFormat": "BDG-{DATETIMEUTC:yyyyMMdd}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_visitid", "displayName": "Visit", "type": "lookup", "targetTable": "visman_visit", "required": true },
+        { "logicalName": "visman_type", "displayName": "Badge Type", "type": "choice", "options": [
+          { "value": 100000000, "label": "Standard" },
+          { "value": 100000001, "label": "VIP" },
+          { "value": 100000002, "label": "Contractor" },
+          { "value": 100000003, "label": "Delivery" },
+          { "value": 100000004, "label": "Wristband" }
+        ] },
+        { "logicalName": "visman_printedat", "displayName": "Printed At", "type": "datetime" },
+        { "logicalName": "visman_returnedat", "displayName": "Returned At", "type": "datetime" },
+        { "logicalName": "visman_status", "displayName": "Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "Queued" },
+          { "value": 100000001, "label": "Printed" },
+          { "value": 100000002, "label": "Delivered" },
+          { "value": 100000003, "label": "Returned" },
+          { "value": 100000004, "label": "Lost" },
+          { "value": 100000005, "label": "Damaged" }
+        ] },
+        { "logicalName": "visman_printerid", "displayName": "Printer ID", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_isactive", "displayName": "Is Active", "type": "boolean", "defaultValue": true }
+      ]
+    },
+    {
+      "logicalName": "visman_log",
+      "displayName": "Log",
+      "displayCollectionName": "Logs",
+      "description": "Audit log semua peristiwa visit (check-in, check-out, notifikasi, dll)",
+      "version": "1.0",
+      "ownership": "None",
+      "primaryColumn": {
+        "logicalName": "visman_logid_display",
+        "displayName": "Log ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "LOG-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_visitid", "displayName": "Visit", "type": "lookup", "targetTable": "visman_visit" },
+        { "logicalName": "visman_eventtype", "displayName": "Event Type", "type": "choice", "options": [
+          { "value": 100000000, "label": "CheckIn" },
+          { "value": 100000001, "label": "CheckOut" },
+          { "value": 100000002, "label": "NotificationSent" },
+          { "value": 100000003, "label": "BadgePrinted" },
+          { "value": 100000004, "label": "ApprovalRequested" },
+          { "value": 100000005, "label": "ApprovalGranted" },
+          { "value": 100000006, "label": "ApprovalRejected" },
+          { "value": 100000007, "label": "BlacklistHit" },
+          { "value": 100000008, "label": "FaceMatched" },
+          { "value": 100000009, "label": "AnomalyDetected" },
+          { "value": 100000010, "label": "Error" }
+        ] },
+        { "logicalName": "visman_message", "displayName": "Message", "type": "memo", "maxLength": 4000 },
+        { "logicalName": "visman_actor", "displayName": "Actor", "type": "string", "maxLength": 200 },
+        { "logicalName": "visman_metadata", "displayName": "Metadata (JSON)", "type": "memo", "maxLength": 8000 },
+        { "logicalName": "visman_ipaddress", "displayName": "IP Address", "type": "string", "maxLength": 50 },
+        { "logicalName": "visman_useragent", "displayName": "User Agent", "type": "string", "maxLength": 500 }
+      ]
+    },
+    {
+      "logicalName": "visman_setting",
+      "displayName": "Setting",
+      "displayCollectionName": "Settings",
+      "description": "Konfigurasi aplikasi (key-value store)",
+      "version": "1.0",
+      "ownership": "OrganizationOwned",
+      "primaryColumn": {
+        "logicalName": "visman_key",
+        "displayName": "Key",
+        "type": "string",
+        "maxLength": 100,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_value", "displayName": "Value", "type": "memo", "maxLength": 4000 },
+        { "logicalName": "visman_datatype", "displayName": "Data Type", "type": "choice", "options": [
+          { "value": 100000000, "label": "String" },
+          { "value": 100000001, "label": "Integer" },
+          { "value": 100000002, "label": "Boolean" },
+          { "value": 100000003, "label": "JSON" }
+        ] },
+        { "logicalName": "visman_description", "displayName": "Description", "type": "string", "maxLength": 500 }
+      ]
+    },
+    {
+      "logicalName": "visman_blacklist",
+      "displayName": "Blacklist Entry",
+      "displayCollectionName": "Blacklist Entries",
+      "description": "Daftar visitor yang diblokir (v1.1)",
+      "version": "1.1",
+      "ownership": "OrganizationOwned",
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_name",
+        "displayName": "Name",
+        "type": "string",
+        "maxLength": 200,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_email", "displayName": "Email", "type": "email" },
+        { "logicalName": "visman_phone", "displayName": "Phone", "type": "phone" },
+        { "logicalName": "visman_idnumber", "displayName": "ID Number", "type": "string", "maxLength": 50 },
+        { "logicalName": "visman_reason", "displayName": "Reason", "type": "memo", "maxLength": 4000, "required": true },
+        { "logicalName": "visman_severity", "displayName": "Severity", "type": "choice", "options": [
+          { "value": 100000000, "label": "Low" },
+          { "value": 100000001, "label": "Medium" },
+          { "value": 100000002, "label": "High" },
+          { "value": 100000003, "label": "Critical" }
+        ], "defaultValue": 100000001 },
+        { "logicalName": "visman_addedby", "displayName": "Added By", "type": "lookup", "targetTable": "systemuser", "required": true },
+        { "logicalName": "visman_expiresat", "displayName": "Expires At", "type": "datetime" },
+        { "logicalName": "visman_isactive", "displayName": "Is Active", "type": "boolean", "defaultValue": true }
+      ]
+    },
+    {
+      "logicalName": "visman_language_resource",
+      "displayName": "Language Resource",
+      "displayCollectionName": "Language Resources",
+      "description": "i18n key-value untuk translation strings (v1.1)",
+      "version": "1.1",
+      "ownership": "OrganizationOwned",
+      "primaryColumn": {
+        "logicalName": "visman_key",
+        "displayName": "Key",
+        "type": "string",
+        "maxLength": 200,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_language", "displayName": "Language", "type": "choice", "options": [
+          { "value": 100000000, "label": "id-ID" },
+          { "value": 100000001, "label": "en-US" },
+          { "value": 100000002, "label": "zh-CN" },
+          { "value": 100000003, "label": "ja-JP" },
+          { "value": 100000004, "label": "ar-SA" }
+        ], "required": true },
+        { "logicalName": "visman_value", "displayName": "Value", "type": "memo", "maxLength": 4000, "required": true },
+        { "logicalName": "visman_category", "displayName": "Category", "type": "string", "maxLength": 100 }
+      ]
+    },
+    {
+      "logicalName": "visman_email_otp",
+      "displayName": "Email OTP",
+      "displayCollectionName": "Email OTPs",
+      "description": "One-time password untuk portal registrasi (v1.1)",
+      "version": "1.1",
+      "ownership": "None",
+      "primaryColumn": {
+        "logicalName": "visman_email",
+        "displayName": "Email",
+        "type": "email",
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_otphash", "displayName": "OTP Hash", "type": "string", "maxLength": 200, "required": true },
+        { "logicalName": "visman_expiresat", "displayName": "Expires At", "type": "datetime", "required": true },
+        { "logicalName": "visman_attempts", "displayName": "Attempts", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_verified", "displayName": "Verified", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_ipaddress", "displayName": "IP Address", "type": "string", "maxLength": 50 }
+      ]
+    },
+    {
+      "logicalName": "visman_face_enrollment",
+      "displayName": "Face Enrollment",
+      "displayCollectionName": "Face Enrollments",
+      "description": "Biometric face enrollment metadata (v1.2)",
+      "version": "1.2",
+      "ownership": "UserOwned",
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_personid",
+        "displayName": "Azure Face PersonId",
+        "type": "string",
+        "maxLength": 100,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_visitorid", "displayName": "Visitor", "type": "lookup", "targetTable": "visman_visitor", "required": true },
+        { "logicalName": "visman_persongroupid", "displayName": "PersonGroup ID", "type": "string", "maxLength": 100, "required": true },
+        { "logicalName": "visman_enrolledat", "displayName": "Enrolled At", "type": "datetime", "required": true },
+        { "logicalName": "visman_expiresat", "displayName": "Expires At (12 months)", "type": "datetime", "required": true },
+        { "logicalName": "visman_consentid", "displayName": "Consent Record", "type": "lookup", "targetTable": "visman_consent", "required": true },
+        { "logicalName": "visman_facecount", "displayName": "Face Sample Count", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_status", "displayName": "Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "Active" },
+          { "value": 100000001, "label": "Expiring" },
+          { "value": 100000002, "label": "Deleted" },
+          { "value": 100000003, "label": "Failed" }
+        ], "defaultValue": 100000000 }
+      ]
+    },
+    {
+      "logicalName": "visman_face_match_log",
+      "displayName": "Face Match Log",
+      "displayCollectionName": "Face Match Logs",
+      "description": "Log setiap upaya face verification (v1.2)",
+      "version": "1.2",
+      "ownership": "None",
+      "primaryColumn": {
+        "logicalName": "visman_matchid_display",
+        "displayName": "Match ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "MATCH-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_visitid", "displayName": "Visit", "type": "lookup", "targetTable": "visman_visit" },
+        { "logicalName": "visman_visitorid", "displayName": "Matched Visitor", "type": "lookup", "targetTable": "visman_visitor" },
+        { "logicalName": "visman_confidence", "displayName": "Confidence Score", "type": "decimal", "precision": 4, "minValue": 0, "maxValue": 1 },
+        { "logicalName": "visman_livenessscore", "displayName": "Liveness Score", "type": "decimal", "precision": 4 },
+        { "logicalName": "visman_result", "displayName": "Result", "type": "choice", "options": [
+          { "value": 100000000, "label": "Matched" },
+          { "value": 100000001, "label": "NoMatch" },
+          { "value": 100000002, "label": "SpoofDetected" },
+          { "value": 100000003, "label": "Error" }
+        ] }
+      ]
+    },
+    {
+      "logicalName": "visman_print_jobs",
+      "displayName": "Print Job",
+      "displayCollectionName": "Print Jobs",
+      "description": "Queue untuk auto-badge printing (v1.2)",
+      "version": "1.2",
+      "ownership": "UserOwned",
+      "primaryColumn": {
+        "logicalName": "visman_jobid_display",
+        "displayName": "Job ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "PJ-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_visitid", "displayName": "Visit", "type": "lookup", "targetTable": "visman_visit", "required": true },
+        { "logicalName": "visman_badgetype", "displayName": "Badge Type", "type": "choice", "options": [
+          { "value": 100000000, "label": "Standard" },
+          { "value": 100000001, "label": "VIP" },
+          { "value": 100000002, "label": "Contractor" },
+          { "value": 100000003, "label": "Delivery" },
+          { "value": 100000004, "label": "Wristband" }
+        ] },
+        { "logicalName": "visman_status", "displayName": "Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "Queued" },
+          { "value": 100000001, "label": "Printing" },
+          { "value": 100000002, "label": "Completed" },
+          { "value": 100000003, "label": "Failed" },
+          { "value": 100000004, "label": "Retrying" },
+          { "value": 100000005, "label": "FallbackManual" }
+        ], "defaultValue": 100000000 },
+        { "logicalName": "visman_printerid", "displayName": "Printer ID", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_attempts", "displayName": "Attempts", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_idempotencykey", "displayName": "Idempotency Key", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_errormessage", "displayName": "Error Message", "type": "memo", "maxLength": 4000 }
+      ]
+    },
+    {
+      "logicalName": "visman_anomaly_rules",
+      "displayName": "Anomaly Rule",
+      "displayCollectionName": "Anomaly Rules",
+      "description": "Konfigurasi rules untuk anomaly detection (v1.2)",
+      "version": "1.2",
+      "ownership": "OrganizationOwned",
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_rulename",
+        "displayName": "Rule Name",
+        "type": "string",
+        "maxLength": 200,
+        "required": true
+      },
+      "columns": [
+        { "logicalName": "visman_category", "displayName": "Category", "type": "choice", "options": [
+          { "value": 100000000, "label": "Security" },
+          { "value": 100000001, "label": "DataQuality" },
+          { "value": 100000002, "label": "Operational" },
+          { "value": 100000003, "label": "Compliance" }
+        ] },
+        { "logicalName": "visman_expression", "displayName": "Expression (Power Fx)", "type": "memo", "maxLength": 8000, "required": true },
+        { "logicalName": "visman_severity", "displayName": "Severity", "type": "choice", "options": [
+          { "value": 100000000, "label": "Info" },
+          { "value": 100000001, "label": "Low" },
+          { "value": 100000002, "label": "Medium" },
+          { "value": 100000003, "label": "High" },
+          { "value": 100000004, "label": "Critical" }
+        ] },
+        { "logicalName": "visman_evaluationfreq", "displayName": "Evaluation Frequency", "type": "choice", "options": [
+          { "value": 100000000, "label": "Every5Min" },
+          { "value": 100000001, "label": "Hourly" },
+          { "value": 100000002, "label": "Daily" }
+        ] },
+        { "logicalName": "visman_isactive", "displayName": "Is Active", "type": "boolean", "defaultValue": true },
+        { "logicalName": "visman_falsepositivecount", "displayName": "False Positive Count", "type": "integer", "defaultValue": 0 }
+      ]
+    },
+    {
+      "logicalName": "visman_anomaly_alerts",
+      "displayName": "Anomaly Alert",
+      "displayCollectionName": "Anomaly Alerts",
+      "description": "Alert yang dihasilkan dari rule evaluator (v1.2)",
+      "version": "1.2",
+      "ownership": "UserOwned",
+      "primaryColumn": {
+        "logicalName": "visman_alertid_display",
+        "displayName": "Alert ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "ALERT-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_ruleid", "displayName": "Rule", "type": "lookup", "targetTable": "visman_anomaly_rules", "required": true },
+        { "logicalName": "visman_description", "displayName": "Description", "type": "memo", "maxLength": 4000 },
+        { "logicalName": "visman_status", "displayName": "Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "Open" },
+          { "value": 100000001, "label": "Acknowledged" },
+          { "value": 100000002, "label": "Investigating" },
+          { "value": 100000003, "label": "Resolved" },
+          { "value": 100000004, "label": "FalsePositive" }
+        ], "defaultValue": 100000000 },
+        { "logicalName": "visman_assignedto", "displayName": "Assigned To", "type": "lookup", "targetTable": "systemuser" },
+        { "logicalName": "visman_severity", "displayName": "Severity", "type": "choice", "options": [
+          { "value": 100000000, "label": "Info" },
+          { "value": 100000001, "label": "Low" },
+          { "value": 100000002, "label": "Medium" },
+          { "value": 100000003, "label": "High" },
+          { "value": 100000004, "label": "Critical" }
+        ] },
+        { "logicalName": "visman_evidence", "displayName": "Evidence (JSON)", "type": "memo", "maxLength": 8000 }
+      ]
+    },
+    {
+      "logicalName": "visman_metric_snapshots",
+      "displayName": "Metric Snapshot",
+      "displayCollectionName": "Metric Snapshots",
+      "description": "Time-series metrics untuk ML anomaly detection (v1.2)",
+      "version": "1.2",
+      "ownership": "None",
+      "primaryColumn": {
+        "logicalName": "visman_snapshotname",
+        "displayName": "Snapshot Name",
+        "type": "string",
+        "maxLength": 200
+      },
+      "columns": [
+        { "logicalName": "visman_metricname", "displayName": "Metric Name", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_value", "displayName": "Value", "type": "decimal", "precision": 4 },
+        { "logicalName": "visman_timestamp", "displayName": "Timestamp", "type": "datetime", "required": true },
+        { "logicalName": "visman_dimensions", "displayName": "Dimensions (JSON)", "type": "memo", "maxLength": 4000 }
+      ]
+    },
+    {
+      "logicalName": "visman_bot_session",
+      "displayName": "Bot Session",
+      "displayCollectionName": "Bot Sessions",
+      "description": "Sesi conversation dengan Copilot bot (v2.0)",
+      "version": "2.0",
+      "ownership": "UserOwned",
+      "primaryColumn": {
+        "logicalName": "visman_sessionid_display",
+        "displayName": "Session ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "SES-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_userid", "displayName": "User", "type": "lookup", "targetTable": "systemuser" },
+        { "logicalName": "visman_channel", "displayName": "Channel", "type": "choice", "options": [
+          { "value": 100000000, "label": "Teams" },
+          { "value": 100000001, "label": "WhatsApp" },
+          { "value": 100000002, "label": "Web" },
+          { "value": 100000003, "label": "Mobile" }
+        ] },
+        { "logicalName": "visman_startedat", "displayName": "Started At", "type": "datetime" },
+        { "logicalName": "visman_endedat", "displayName": "Ended At", "type": "datetime" },
+        { "logicalName": "visman_language", "displayName": "Language", "type": "string", "maxLength": 10 },
+        { "logicalName": "visman_turnscount", "displayName": "Turns Count", "type": "integer", "defaultValue": 0 },
+        { "logicalName": "visman_topicsvisited", "displayName": "Topics Visited (JSON)", "type": "memo", "maxLength": 4000 },
+        { "logicalName": "visman_escalated", "displayName": "Escalated to Human", "type": "boolean", "defaultValue": false },
+        { "logicalName": "visman_csatscore", "displayName": "CSAT Score (1-5)", "type": "integer", "minValue": 1, "maxValue": 5 }
+      ]
+    },
+    {
+      "logicalName": "visman_bot_message",
+      "displayName": "Bot Message",
+      "displayCollectionName": "Bot Messages",
+      "description": "Individual message dalam bot session (v2.0)",
+      "version": "2.0",
+      "ownership": "None",
+      "primaryColumn": {
+        "logicalName": "visman_messageid_display",
+        "displayName": "Message ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "MSG-{DATETIMEUTC:yyyyMMddHHmmssff}"
+      },
+      "columns": [
+        { "logicalName": "visman_sessionid", "displayName": "Session", "type": "lookup", "targetTable": "visman_bot_session", "required": true },
+        { "logicalName": "visman_role", "displayName": "Role", "type": "choice", "options": [
+          { "value": 100000000, "label": "User" },
+          { "value": 100000001, "label": "Assistant" },
+          { "value": 100000002, "label": "System" }
+        ] },
+        { "logicalName": "visman_content", "displayName": "Content", "type": "memo", "maxLength": 8000 },
+        { "logicalName": "visman_topicid", "displayName": "Topic ID", "type": "string", "maxLength": 100 },
+        { "logicalName": "visman_confidence", "displayName": "NLU Confidence", "type": "decimal", "precision": 4 },
+        { "logicalName": "visman_timestamp", "displayName": "Timestamp", "type": "datetime" },
+        { "logicalName": "visman_tokensused", "displayName": "Tokens Used", "type": "integer" },
+        { "logicalName": "visman_piiredacted", "displayName": "PII Redacted", "type": "boolean", "defaultValue": false }
+      ]
+    },
+    {
+      "logicalName": "visman_bot_handoff",
+      "displayName": "Bot Handoff",
+      "displayCollectionName": "Bot Handoffs",
+      "description": "Handoff bot session ke human agent (v2.0)",
+      "version": "2.0",
+      "ownership": "UserOwned",
+      "primaryColumn": {
+        "logicalName": "visman_handoffid_display",
+        "displayName": "Handoff ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "HO-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_sessionid", "displayName": "Session", "type": "lookup", "targetTable": "visman_bot_session", "required": true },
+        { "logicalName": "visman_reason", "displayName": "Reason", "type": "choice", "options": [
+          { "value": 100000000, "label": "UserRequest" },
+          { "value": 100000001, "label": "MaxTurns" },
+          { "value": 100000002, "label": "Emergency" },
+          { "value": 100000003, "label": "Sentiment" },
+          { "value": 100000004, "label": "LowConfidence" },
+          { "value": 100000005, "label": "FlowError" }
+        ] },
+        { "logicalName": "visman_assignedto", "displayName": "Assigned To", "type": "lookup", "targetTable": "systemuser" },
+        { "logicalName": "visman_status", "displayName": "Status", "type": "choice", "options": [
+          { "value": 100000000, "label": "Pending" },
+          { "value": 100000001, "label": "Accepted" },
+          { "value": 100000002, "label": "Resolved" },
+          { "value": 100000003, "label": "Timeout" }
+        ] },
+        { "logicalName": "visman_responsetimesec", "displayName": "Response Time (sec)", "type": "integer" },
+        { "logicalName": "visman_resolutiontimesec", "displayName": "Resolution Time (sec)", "type": "integer" }
+      ]
+    },
+    {
+      "logicalName": "visman_consent",
+      "displayName": "Consent Record",
+      "displayCollectionName": "Consent Records",
+      "description": "Persetujuan visitor untuk pemrosesan data (PDP compliance, v1.2/v2.0)",
+      "version": "1.2",
+      "ownership": "UserOwned",
+      "audit": true,
+      "primaryColumn": {
+        "logicalName": "visman_consentid_display",
+        "displayName": "Consent ID",
+        "type": "string",
+        "isAutoNumber": true,
+        "autoNumberFormat": "CST-{DATETIMEUTC:yyyyMMddHHmmss}-{SEQNUM:0000}"
+      },
+      "columns": [
+        { "logicalName": "visman_visitorid", "displayName": "Visitor", "type": "lookup", "targetTable": "visman_visitor" },
+        { "logicalName": "visman_consenttype", "displayName": "Consent Type", "type": "choice", "options": [
+          { "value": 100000000, "label": "Face Biometric" },
+          { "value": 100000001, "label": "Voice Recording" },
+          { "value": 100000002, "label": "General Data Processing" },
+          { "value": 100000003, "label": "Marketing Communication" },
+          { "value": 100000004, "label": "Third-party Sharing" }
+        ], "required": true },
+        { "logicalName": "visman_grantedat", "displayName": "Granted At", "type": "datetime", "required": true },
+        { "logicalName": "visman_expiresat", "displayName": "Expires At", "type": "datetime" },
+        { "logicalName": "visman_revokedat", "displayName": "Revoked At", "type": "datetime" },
+        { "logicalName": "visman_documenturl", "displayName": "Consent Document URL", "type": "url" },
+        { "logicalName": "visman_ipaddress", "displayName": "IP Address", "type": "string", "maxLength": 50 },
+        { "logicalName": "visman_isactive", "displayName": "Is Active", "type": "boolean", "defaultValue": true }
+      ]
+    }
+  ]
+}

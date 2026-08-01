@@ -1,0 +1,21 @@
+# Build artifacts
+dist/
+*.zip
+!*.template.zip
+
+# Packed msapp (regenerated from Src/)
+CanvasApps/**/*.msapp
+
+# Environment-specific configs (secrets)
+config/environment.dev.json
+config/environment.uat.json
+config/environment.prod.json
+!config/environment.dev.template.json
+
+# pac cache
+.pac/
+pac-log.txt
+
+# OS
+.DS_Store
+Thumbs.db

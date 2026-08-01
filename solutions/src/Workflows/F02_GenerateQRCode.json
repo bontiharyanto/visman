@@ -1,0 +1,159 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "$comment": "F02 — GenerateQRCode. Instant flow (button/HTTP trigger). Generate QR code Base64 dari VisitId dan simpan ke Dataverse.",
+  "metadata": {
+    "flowId": "F02",
+    "flowName": "F02_GenerateQRCode",
+    "version": "1.0",
+    "connectionsRequired": ["shared_commondataserviceforapps"],
+    "notes": "Uses HTTP action to call goqr.me API atau custom Azure Function. Untuk production, gunakan Azure Function VisMan-QR-Generator."
+  },
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "connectionName": "visman_shareddataverse",
+        "runtimeSource": "embedded",
+        "api": { "name": "shared_commondataserviceforapps" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "visitId": {
+                  "type": "string",
+                  "title": "Visit ID (GUID)",
+                  "description": "Dataverse record ID of visman_visit",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": false
+                }
+              },
+              "required": ["visitId"]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_visit_record": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "visman_visits",
+              "recordId": "@triggerBody()?['text']",
+              "$select": "visman_visitid,visman_visitid_display,visman_bookingreference"
+            }
+          }
+        },
+        "Compose_QR_payload": {
+          "type": "Compose",
+          "inputs": {
+            "type": "VISMAN_VISIT",
+            "visitId": "@outputs('Get_visit_record')?['body/visman_visitid']",
+            "displayId": "@outputs('Get_visit_record')?['body/visman_visitid_display']",
+            "bookingRef": "@outputs('Get_visit_record')?['body/visman_bookingreference']",
+            "issuedAt": "@utcNow()",
+            "signature": "@{concat('SHA256:', triggerBody()?['text'])}",
+            "$comment": "Untuk production, sign JWT dengan HS256 pakai secret dari Key Vault"
+          },
+          "runAfter": {
+            "Get_visit_record": ["Succeeded"]
+          }
+        },
+        "Call_QR_generator_API": {
+          "type": "Http",
+          "inputs": {
+            "method": "GET",
+            "uri": "https://api.qrserver.com/v1/create-qr-code/",
+            "queries": {
+              "size": "400x400",
+              "data": "@{string(outputs('Compose_QR_payload'))}",
+              "format": "png",
+              "ecc": "H",
+              "margin": "10"
+            },
+            "$comment": "PRODUCTION: Ganti ke Azure Function endpoint yang sign JWT + return base64 PNG"
+          },
+          "runAfter": {
+            "Compose_QR_payload": ["Succeeded"]
+          }
+        },
+        "Convert_response_to_base64": {
+          "type": "Compose",
+          "inputs": "@{base64(body('Call_QR_generator_API'))}",
+          "runAfter": {
+            "Call_QR_generator_API": ["Succeeded"]
+          }
+        },
+        "Update_visit_with_QR": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "UpdateRecord",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "visman_visits",
+              "recordId": "@triggerBody()?['text']",
+              "item/visman_qrcode": "@outputs('Convert_response_to_base64')"
+            }
+          },
+          "runAfter": {
+            "Convert_response_to_base64": ["Succeeded"]
+          }
+        },
+        "Log_QR_generated": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "CreateRecord",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "visman_logs",
+              "item/visman_visitid@odata.bind": "/visman_visits(@{triggerBody()?['text']})",
+              "item/visman_eventtype": 100000002,
+              "item/visman_message": "QR code generated and saved",
+              "item/visman_actor": "F02_GenerateQRCode"
+            }
+          },
+          "runAfter": {
+            "Update_visit_with_QR": ["Succeeded"]
+          }
+        },
+        "Response": {
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "qrBase64": "@outputs('Convert_response_to_base64')",
+              "visitId": "@triggerBody()?['text']",
+              "displayId": "@outputs('Get_visit_record')?['body/visman_visitid_display']"
+            }
+          },
+          "runAfter": {
+            "Log_QR_generated": ["Succeeded"]
+          }
+        }
+      }
+    }
+  }
+}

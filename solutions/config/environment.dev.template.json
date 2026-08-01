@@ -1,0 +1,37 @@
+{
+  "$comment": "Environment-specific values untuk Dev/UAT/Prod. Copy file ini ke environment.dev.json, environment.uat.json, environment.prod.json dan isi sesuai environment target.",
+  "environment": "Dev",
+  "environmentUrl": "https://orgXXXXXX.crm5.dynamics.com",
+  "environmentVariables": {
+    "visman_TenantId": "00000000-0000-0000-0000-000000000000",
+    "visman_Environment": "Dev",
+    "visman_AzureOpenAIEndpoint": "https://visman-openai-dev.openai.azure.com/",
+    "visman_AzureFaceEndpoint": "https://visman-face-dev.cognitiveservices.azure.com/",
+    "visman_AzureSpeechEndpoint": "https://southeastasia.api.cognitive.microsoft.com/",
+    "visman_AnomalyDetectorEndpoint": "https://visman-anomaly-dev.cognitiveservices.azure.com/",
+    "visman_UniversalPrintTenant": "",
+    "visman_PowerPagesUrl": "https://visman-portal-dev.powerappsportals.com",
+    "visman_TwilioAccountSid": "ACxxxxxxxxxxxxxxxxxxxx",
+    "visman_TwilioWhatsAppNumber": "whatsapp:+14155238886",
+    "visman_MobileBFFEndpoint": "https://api-mobile.visman-dev.company.com/v1"
+  },
+  "connectionMap": {
+    "visman_shareddataverse": "system",
+    "visman_sharedoffice365": "user@company.com",
+    "visman_sharedteams": "user@company.com",
+    "visman_sharedapprovals": "user@company.com",
+    "visman_sharedazureblob": "storage-account-key",
+    "visman_sharedhttp": "no-auth"
+  },
+  "keyVault": {
+    "$comment": "Deploy via Managed Identity to fetch secrets. Contoh key vault reference format.",
+    "vaultName": "visman-kv-dev",
+    "secrets": [
+      "AzureOpenAIApiKey",
+      "AzureFaceApiKey",
+      "AzureSpeechApiKey",
+      "AnomalyDetectorApiKey",
+      "TwilioAuthToken"
+    ]
+  }
+}

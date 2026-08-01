@@ -1,0 +1,73 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/PowerApps-Language-Tooling/master/schemas/pa-yaml/v3.0/pa.schema.yaml",
+  "FormatVersion": "0.31",
+  "Properties": {
+    "Id": "visman-reception-app",
+    "Name": "VisMan Reception App",
+    "AppVersion": "1.0.0.0",
+    "PublisherName": "bontiharyanto",
+    "PublisherVersion": "3.24102.31",
+    "MinimumRequiredApiVersion": "2.2.0",
+    "PrimaryFormFactor": "Tablet",
+    "DocumentAppType": "DesktopOrTablet",
+    "AppCreationSource": "PowerAppsIde",
+    "AppDescription": "VisMan Reception App - Registration, active visitors, and check-in/out for reception staff",
+    "IconColor": "RGBA(1, 143, 172, 1)",
+    "IconUri": "/Assets/Images/visman-icon.png",
+    "BackgroundColor": "RGBA(240, 242, 245, 1)",
+    "TeamsIsAppInstalled": false
+  },
+  "DataSources": [
+    {
+      "Name": "visman_visitors",
+      "Type": "Dataverse",
+      "TableName": "visman_visitor",
+      "IsDelegated": true
+    },
+    {
+      "Name": "visman_visits",
+      "Type": "Dataverse",
+      "TableName": "visman_visit",
+      "IsDelegated": true
+    },
+    {
+      "Name": "visman_hosts",
+      "Type": "Dataverse",
+      "TableName": "visman_host",
+      "IsDelegated": true
+    },
+    {
+      "Name": "visman_blacklists",
+      "Type": "Dataverse",
+      "TableName": "visman_blacklist",
+      "IsDelegated": true
+    }
+  ],
+  "Connections": [
+    {
+      "Id": "visman_shareddataverse",
+      "ConnectorId": "shared_commondataserviceforapps",
+      "DisplayName": "Dataverse (Current Environment)"
+    },
+    {
+      "Id": "visman_sharedoffice365users",
+      "ConnectorId": "shared_office365users",
+      "DisplayName": "Office 365 Users"
+    }
+  ],
+  "Themes": {
+    "CurrentTheme": "VisManTheme"
+  },
+  "Screens": [
+    "ScreenWelcome",
+    "ScreenActiveVisitors",
+    "ScreenRegisterVisitor",
+    "ScreenCheckOut",
+    "ScreenSettings"
+  ],
+  "Components": [
+    "cmpHeader",
+    "cmpNavigationBar",
+    "cmpVisitorCard"
+  ]
+}

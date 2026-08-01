@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Relationships.xml — Entity relationships (1:N, N:N)
+  
+  Referenced by pac during solution pack.
+-->
+<EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <!-- Visit → Visitor (Many-to-One) -->
+  <EntityRelationship Name="visman_visit_visman_visitor">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_visit</ReferencingEntityName>
+    <ReferencingAttributeName>visman_visitorid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_visitor</ReferencedEntityName>
+    <ReferencedAttributeName>visman_visitorid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Restrict</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+
+  <!-- Visit → Host (Many-to-One) -->
+  <EntityRelationship Name="visman_visit_visman_host">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_visit</ReferencingEntityName>
+    <ReferencingAttributeName>visman_hostid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_host</ReferencedEntityName>
+    <ReferencedAttributeName>visman_hostid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Restrict</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+
+  <!-- Badge → Visit (One-to-One / Many-to-One) -->
+  <EntityRelationship Name="visman_badge_visman_visit">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_badge</ReferencingEntityName>
+    <ReferencingAttributeName>visman_visitid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_visit</ReferencedEntityName>
+    <ReferencedAttributeName>visman_visitid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Cascade</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+
+  <!-- Log → Visit -->
+  <EntityRelationship Name="visman_log_visman_visit">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_log</ReferencingEntityName>
+    <ReferencingAttributeName>visman_visitid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_visit</ReferencedEntityName>
+    <ReferencedAttributeName>visman_visitid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Cascade</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+
+  <!-- Face Enrollment → Visitor -->
+  <EntityRelationship Name="visman_face_enrollment_visman_visitor">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_face_enrollment</ReferencingEntityName>
+    <ReferencingAttributeName>visman_visitorid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_visitor</ReferencedEntityName>
+    <ReferencedAttributeName>visman_visitorid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Cascade</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+
+  <!-- Bot Message → Bot Session -->
+  <EntityRelationship Name="visman_bot_message_visman_bot_session">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_bot_message</ReferencingEntityName>
+    <ReferencingAttributeName>visman_sessionid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_bot_session</ReferencedEntityName>
+    <ReferencedAttributeName>visman_bot_sessionid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Cascade</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+
+  <!-- Bot Handoff → Bot Session -->
+  <EntityRelationship Name="visman_bot_handoff_visman_bot_session">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_bot_handoff</ReferencingEntityName>
+    <ReferencingAttributeName>visman_sessionid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_bot_session</ReferencedEntityName>
+    <ReferencedAttributeName>visman_bot_sessionid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Cascade</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+
+  <!-- Anomaly Alert → Rule -->
+  <EntityRelationship Name="visman_anomaly_alerts_visman_anomaly_rules">
+    <EntityRelationshipType>OneToMany</EntityRelationshipType>
+    <ReferencingEntityName>visman_anomaly_alerts</ReferencingEntityName>
+    <ReferencingAttributeName>visman_ruleid</ReferencingAttributeName>
+    <ReferencedEntityName>visman_anomaly_rules</ReferencedEntityName>
+    <ReferencedAttributeName>visman_anomaly_rulesid</ReferencedAttributeName>
+    <CascadeConfiguration>
+      <Assign>NoCascade</Assign>
+      <Delete>Restrict</Delete>
+      <Merge>NoCascade</Merge>
+      <Reparent>NoCascade</Reparent>
+      <Share>NoCascade</Share>
+      <Unshare>NoCascade</Unshare>
+    </CascadeConfiguration>
+  </EntityRelationship>
+</EntityRelationships>

@@ -1,0 +1,153 @@
+{
+  "$comment": "Environment Variables Definitions untuk VisMan Solution. Nilai per-environment ada di config/environment.*.json.",
+  "environmentVariables": [
+    {
+      "schemaName": "visman_TenantId",
+      "displayName": "Tenant ID",
+      "description": "Microsoft Entra ID tenant ID (format GUID)",
+      "type": "String",
+      "isRequired": true,
+      "defaultValue": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "schemaName": "visman_Environment",
+      "displayName": "Environment Type",
+      "description": "Deployment environment (Dev/UAT/Prod)",
+      "type": "String",
+      "isRequired": true,
+      "defaultValue": "Dev"
+    },
+    {
+      "schemaName": "visman_AzureOpenAIEndpoint",
+      "displayName": "Azure OpenAI Endpoint",
+      "description": "Azure OpenAI service endpoint URL (for v2.0 Copilot Bot)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": "https://visman-openai-{env}.openai.azure.com/",
+      "isSecret": false
+    },
+    {
+      "schemaName": "visman_AzureOpenAIApiKey",
+      "displayName": "Azure OpenAI API Key",
+      "description": "Azure OpenAI API key (SECRET — pointing to Key Vault reference)",
+      "type": "String",
+      "isRequired": false,
+      "isSecret": true,
+      "keyVaultReference": {
+        "keyVaultName": "visman-kv-{env}",
+        "secretName": "AzureOpenAIApiKey"
+      }
+    },
+    {
+      "schemaName": "visman_AzureFaceEndpoint",
+      "displayName": "Azure Face API Endpoint",
+      "description": "Azure Face API endpoint (for v1.2 Face Recognition)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": "https://visman-face-{env}.cognitiveservices.azure.com/"
+    },
+    {
+      "schemaName": "visman_AzureFaceApiKey",
+      "displayName": "Azure Face API Key",
+      "description": "Azure Face API key (SECRET)",
+      "type": "String",
+      "isRequired": false,
+      "isSecret": true,
+      "keyVaultReference": {
+        "keyVaultName": "visman-kv-{env}",
+        "secretName": "AzureFaceApiKey"
+      }
+    },
+    {
+      "schemaName": "visman_AzureSpeechEndpoint",
+      "displayName": "Azure Speech Endpoint",
+      "description": "Azure Speech Service endpoint (for v2.0 Voice)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": "https://southeastasia.api.cognitive.microsoft.com/"
+    },
+    {
+      "schemaName": "visman_AzureSpeechApiKey",
+      "displayName": "Azure Speech API Key",
+      "description": "Azure Speech API key (SECRET)",
+      "type": "String",
+      "isRequired": false,
+      "isSecret": true,
+      "keyVaultReference": {
+        "keyVaultName": "visman-kv-{env}",
+        "secretName": "AzureSpeechApiKey"
+      }
+    },
+    {
+      "schemaName": "visman_AnomalyDetectorEndpoint",
+      "displayName": "Anomaly Detector Endpoint",
+      "description": "Azure Anomaly Detector endpoint (for v1.2 ML anomaly detection)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": "https://visman-anomaly-{env}.cognitiveservices.azure.com/"
+    },
+    {
+      "schemaName": "visman_AnomalyDetectorApiKey",
+      "displayName": "Anomaly Detector API Key",
+      "description": "Anomaly Detector API key (SECRET)",
+      "type": "String",
+      "isRequired": false,
+      "isSecret": true,
+      "keyVaultReference": {
+        "keyVaultName": "visman-kv-{env}",
+        "secretName": "AnomalyDetectorApiKey"
+      }
+    },
+    {
+      "schemaName": "visman_UniversalPrintTenant",
+      "displayName": "Universal Print Tenant",
+      "description": "Universal Print tenant identifier (v1.2)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": ""
+    },
+    {
+      "schemaName": "visman_PowerPagesUrl",
+      "displayName": "Power Pages Portal URL",
+      "description": "Public portal URL for pre-registration (v1.1)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": "https://visman-portal-{env}.powerappsportals.com"
+    },
+    {
+      "schemaName": "visman_TwilioAccountSid",
+      "displayName": "Twilio Account SID",
+      "description": "Twilio Account SID for WhatsApp integration (v2.0)",
+      "type": "String",
+      "isRequired": false
+    },
+    {
+      "schemaName": "visman_TwilioAuthToken",
+      "displayName": "Twilio Auth Token",
+      "description": "Twilio Auth Token (SECRET)",
+      "type": "String",
+      "isRequired": false,
+      "isSecret": true,
+      "keyVaultReference": {
+        "keyVaultName": "visman-kv-{env}",
+        "secretName": "TwilioAuthToken"
+      }
+    },
+    {
+      "schemaName": "visman_TwilioWhatsAppNumber",
+      "displayName": "Twilio WhatsApp Sender",
+      "description": "WhatsApp phone number (format: whatsapp:+62xxx)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": "whatsapp:+14155238886"
+    },
+    {
+      "schemaName": "visman_MobileBFFEndpoint",
+      "displayName": "Mobile BFF Endpoint",
+      "description": "Backend-for-Frontend endpoint for mobile app (v2.0)",
+      "type": "String",
+      "isRequired": false,
+      "defaultValue": "https://api-mobile.visman-{env}.company.com/v1"
+    }
+  ]
+}

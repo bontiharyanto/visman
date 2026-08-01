@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ==========================================================================
+  Entity: visman_visitor
+  Purpose: Reference Entity.xml — struktur lengkap yang pac solution pack terima
+  
+  This is a REFERENCE example. Other tables can be generated from
+  ../../../schema/tables.json using:
+  
+    pwsh solutions/scripts/generate-entities.ps1
+    OR
+    bash solutions/scripts/create-tables-webapi.sh
+  
+  Real Dataverse export via `pac solution unpack` will produce a much larger
+  file with ObjectTypeCode, MetadataId GUIDs, and many other fields auto-
+  assigned by Dataverse. This file focuses on the CORE definition that ALM
+  developers typically hand-edit.
+  ==========================================================================
+-->
+<Entity>
+  <EntityInfo>
+    <entity Name="visman_visitor">
+      <LocalizedNames>
+        <LocalizedName description="Visitor" languagecode="1033" />
+        <LocalizedName description="Tamu" languagecode="1057" />
+      </LocalizedNames>
+      <LocalizedCollectionNames>
+        <LocalizedCollectionName description="Visitors" languagecode="1033" />
+        <LocalizedCollectionName description="Tamu" languagecode="1057" />
+      </LocalizedCollectionNames>
+      <Descriptions>
+        <Description description="Data pribadi tamu (visitor) — bisa dipakai ulang antar visit" languagecode="1033" />
+      </Descriptions>
+      <attributes>
+        <!-- Primary Key -->
+        <attribute PhysicalName="visman_visitorid">
+          <Type>primarykey</Type>
+          <Name>visman_visitorid</Name>
+          <LogicalName>visman_visitorid</LogicalName>
+          <RequiredLevel>systemrequired</RequiredLevel>
+          <displaynames>
+            <displayname description="Visitor" languagecode="1033" />
+          </displaynames>
+          <Descriptions>
+            <Description description="Unique identifier for Visitor" languagecode="1033" />
+          </Descriptions>
+        </attribute>
+        <!-- Primary Name -->
+        <attribute PhysicalName="visman_fullname">
+          <Type>nvarchar</Type>
+          <Name>visman_fullname</Name>
+          <LogicalName>visman_fullname</LogicalName>
+          <RequiredLevel>required</RequiredLevel>
+          <MaxLength>200</MaxLength>
+          <Format>text</Format>
+          <ImeMode>auto</ImeMode>
+          <IsPrimaryName>1</IsPrimaryName>
+          <displaynames>
+            <displayname description="Full Name" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- Email -->
+        <attribute PhysicalName="visman_email">
+          <Type>nvarchar</Type>
+          <Name>visman_email</Name>
+          <LogicalName>visman_email</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <MaxLength>100</MaxLength>
+          <Format>email</Format>
+          <displaynames>
+            <displayname description="Email" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- Phone -->
+        <attribute PhysicalName="visman_phone">
+          <Type>nvarchar</Type>
+          <Name>visman_phone</Name>
+          <LogicalName>visman_phone</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <MaxLength>20</MaxLength>
+          <Format>phone</Format>
+          <displaynames>
+            <displayname description="Phone" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- Company -->
+        <attribute PhysicalName="visman_company">
+          <Type>nvarchar</Type>
+          <Name>visman_company</Name>
+          <LogicalName>visman_company</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <MaxLength>200</MaxLength>
+          <Format>text</Format>
+          <displaynames>
+            <displayname description="Company" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- ID Number (KTP / Passport) -->
+        <attribute PhysicalName="visman_idnumber">
+          <Type>nvarchar</Type>
+          <Name>visman_idnumber</Name>
+          <LogicalName>visman_idnumber</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <MaxLength>50</MaxLength>
+          <Format>text</Format>
+          <displaynames>
+            <displayname description="ID Number (KTP/Passport)" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- Photo URL -->
+        <attribute PhysicalName="visman_photo">
+          <Type>nvarchar</Type>
+          <Name>visman_photo</Name>
+          <LogicalName>visman_photo</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <MaxLength>500</MaxLength>
+          <Format>url</Format>
+          <displaynames>
+            <displayname description="Photo URL" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- Preferred Language (Choice) -->
+        <attribute PhysicalName="visman_language">
+          <Type>picklist</Type>
+          <Name>visman_language</Name>
+          <LogicalName>visman_language</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <optionset Name="visman_visitor_visman_language" localizedName="Preferred Language" OptionSetType="Picklist" IsCustomOptionSet="0" IsGlobal="0" IsCustomizable="1">
+            <options>
+              <option value="100000000">
+                <labels>
+                  <label description="Indonesian (id-ID)" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000001">
+                <labels>
+                  <label description="English (en-US)" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000002">
+                <labels>
+                  <label description="Chinese (zh-CN)" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000003">
+                <labels>
+                  <label description="Japanese (ja-JP)" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000004">
+                <labels>
+                  <label description="Arabic (ar-SA)" languagecode="1033" />
+                </labels>
+              </option>
+            </options>
+          </optionset>
+          <DefaultValue>100000000</DefaultValue>
+          <displaynames>
+            <displayname description="Preferred Language" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- Visitor Type (Choice) -->
+        <attribute PhysicalName="visman_type">
+          <Type>picklist</Type>
+          <Name>visman_type</Name>
+          <LogicalName>visman_type</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <optionset Name="visman_visitor_visman_type" localizedName="Visitor Type" OptionSetType="Picklist" IsCustomOptionSet="0" IsGlobal="0" IsCustomizable="1">
+            <options>
+              <option value="100000000">
+                <labels>
+                  <label description="Standard" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000001">
+                <labels>
+                  <label description="VIP" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000002">
+                <labels>
+                  <label description="Contractor" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000003">
+                <labels>
+                  <label description="Delivery" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="100000004">
+                <labels>
+                  <label description="Interviewee" languagecode="1033" />
+                </labels>
+              </option>
+            </options>
+          </optionset>
+          <DefaultValue>100000000</DefaultValue>
+          <displaynames>
+            <displayname description="Visitor Type" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- Is Blacklisted (Boolean) -->
+        <attribute PhysicalName="visman_isblacklisted">
+          <Type>bit</Type>
+          <Name>visman_isblacklisted</Name>
+          <LogicalName>visman_isblacklisted</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <optionset Name="visman_visitor_visman_isblacklisted" OptionSetType="Boolean" IsCustomOptionSet="0" IsGlobal="0" IsCustomizable="1">
+            <options>
+              <option value="0">
+                <labels>
+                  <label description="No" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="1">
+                <labels>
+                  <label description="Yes" languagecode="1033" />
+                </labels>
+              </option>
+            </options>
+          </optionset>
+          <DefaultValue>0</DefaultValue>
+          <displaynames>
+            <displayname description="Is Blacklisted" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- PDP Consent Given -->
+        <attribute PhysicalName="visman_pdpconsent">
+          <Type>bit</Type>
+          <Name>visman_pdpconsent</Name>
+          <LogicalName>visman_pdpconsent</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <optionset Name="visman_visitor_visman_pdpconsent" OptionSetType="Boolean" IsCustomOptionSet="0" IsGlobal="0" IsCustomizable="1">
+            <options>
+              <option value="0">
+                <labels>
+                  <label description="No" languagecode="1033" />
+                </labels>
+              </option>
+              <option value="1">
+                <labels>
+                  <label description="Yes" languagecode="1033" />
+                </labels>
+              </option>
+            </options>
+          </optionset>
+          <DefaultValue>0</DefaultValue>
+          <displaynames>
+            <displayname description="PDP Consent Given" languagecode="1033" />
+          </displaynames>
+        </attribute>
+        <!-- PDP Consent Date -->
+        <attribute PhysicalName="visman_pdpconsentdate">
+          <Type>datetime</Type>
+          <Name>visman_pdpconsentdate</Name>
+          <LogicalName>visman_pdpconsentdate</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <Format>dateandtime</Format>
+          <DateTimeBehavior>UserLocal</DateTimeBehavior>
+          <displaynames>
+            <displayname description="PDP Consent Date" languagecode="1033" />
+          </displaynames>
+        </attribute>
+      </attributes>
+      <EntitySetName>visman_visitors</EntitySetName>
+      <IsCustomEntity>1</IsCustomEntity>
+      <IsActivity>0</IsActivity>
+      <OwnershipType>UserOwned</OwnershipType>
+      <PrimaryNameAttribute>visman_fullname</PrimaryNameAttribute>
+      <PrimaryIdAttribute>visman_visitorid</PrimaryIdAttribute>
+      <IsAuditEnabled>1</IsAuditEnabled>
+      <IsBusinessProcessEnabled>0</IsBusinessProcessEnabled>
+      <IsDuplicateCheckSupported>1</IsDuplicateCheckSupported>
+      <IsMailMergeEnabled>0</IsMailMergeEnabled>
+      <IsDocumentManagementEnabled>0</IsDocumentManagementEnabled>
+      <IsConnectionsEnabled>1</IsConnectionsEnabled>
+      <IsActivityParty>0</IsActivityParty>
+      <IsAvailableOffline>0</IsAvailableOffline>
+      <IsChildEntity>0</IsChildEntity>
+      <IsCustomizable>1</IsCustomizable>
+      <IsMappable>1</IsMappable>
+      <IsRenameable>1</IsRenameable>
+      <IsValidForAdvancedFind>1</IsValidForAdvancedFind>
+      <CanCreateAttributes>1</CanCreateAttributes>
+      <CanCreateCharts>1</CanCreateCharts>
+      <CanCreateForms>1</CanCreateForms>
+      <CanCreateViews>1</CanCreateViews>
+      <CanBeRelatedEntityInRelationship>1</CanBeRelatedEntityInRelationship>
+      <CanBePrimaryEntityInRelationship>1</CanBePrimaryEntityInRelationship>
+      <CanBeInManyToMany>1</CanBeInManyToMany>
+    </entity>
+  </EntityInfo>
+</Entity>

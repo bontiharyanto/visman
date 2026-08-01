@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================================
+  VisMan Solution Manifest
+  ============================================================================
+  Version    : 2.0.0.0
+  Managed    : 0 (unmanaged - for development)
+  Publisher  : bontiharyanto
+  Prefix     : visman
+  
+  BEFORE PACKING:
+  1. Update <Version> if creating a new release
+  2. Set <Managed>1</Managed> for production/managed solution
+  3. Ensure Publisher exists in target environment (or import Publisher first)
+  4. Adjust <RootComponents> list — comment out features you're not using
+  
+  Component Types (RootComponent type):
+    1  = Entity (Dataverse table)
+    2  = Attribute (Column)
+    9  = Option Set (Choice)
+    29 = Workflow / Cloud Flow
+    59 = Chart
+    60 = Form
+    61 = Web Resource
+    62 = Site Map
+    65 = Ribbon
+    66 = Report
+    70 = Field Security Profile
+    71 = Environment Variable Definition
+    290 = Connection Reference
+    300 = Canvas App
+    380 = Environment Variable Value
+    
+  Reference: https://learn.microsoft.com/power-apps/developer/data-platform/webapi/reference/solutioncomponent
+  ============================================================================
+-->
+<ImportExportXml version="9.2.24102.0" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SolutionManifest>
+    <UniqueName>VisMan</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="VisMan — Visitor Management System" languagecode="1033" />
+      <LocalizedName description="VisMan — Sistem Manajemen Tamu" languagecode="1057" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Visitor Management System built on Microsoft Power Platform. Includes visitor registration, check-in/out via QR, host notifications, badge printing, blacklist, multi-language, face recognition, anomaly detection, and Copilot bot." languagecode="1033" />
+      <Description description="Sistem Manajemen Tamu berbasis Microsoft Power Platform. Fitur: registrasi visitor, check-in/out via QR, notifikasi host, cetak badge, blacklist, multi-bahasa, face recognition, anomaly detection, dan Copilot bot." languagecode="1057" />
+    </Descriptions>
+    <Version>2.0.0.0</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>bontiharyanto</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="Bonti Haryanto" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions>
+        <Description description="VisMan project maintainer" languagecode="1033" />
+      </Descriptions>
+      <EMailAddress xsi:nil="true" />
+      <SupportingWebsiteUrl>https://github.com/bontiharyanto/visman</SupportingWebsiteUrl>
+      <CustomizationPrefix>visman</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>10000</CustomizationOptionValuePrefix>
+      <Addresses>
+        <Address>
+          <AddressNumber>1</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true" />
+          <County xsi:nil="true" />
+          <Country xsi:nil="true" />
+          <Fax xsi:nil="true" />
+          <FreightTermsCode xsi:nil="true" />
+          <ImportSequenceNumber xsi:nil="true" />
+          <Latitude xsi:nil="true" />
+          <Line1 xsi:nil="true" />
+          <Line2 xsi:nil="true" />
+          <Line3 xsi:nil="true" />
+          <Longitude xsi:nil="true" />
+          <Name xsi:nil="true" />
+          <PostalCode xsi:nil="true" />
+          <PostOfficeBox xsi:nil="true" />
+          <PrimaryContactName xsi:nil="true" />
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true" />
+          <Telephone1 xsi:nil="true" />
+          <Telephone2 xsi:nil="true" />
+          <Telephone3 xsi:nil="true" />
+          <TimeZoneRuleVersionNumber xsi:nil="true" />
+          <UPSZone xsi:nil="true" />
+          <UTCOffset xsi:nil="true" />
+          <UTCConversionTimeZoneCode xsi:nil="true" />
+        </Address>
+      </Addresses>
+    </Publisher>
+    <RootComponents>
+      <!-- ============ v1.0 Core Tables ============ -->
+      <RootComponent type="1" schemaName="visman_visitor" behavior="0" />
+      <RootComponent type="1" schemaName="visman_visit" behavior="0" />
+      <RootComponent type="1" schemaName="visman_host" behavior="0" />
+      <RootComponent type="1" schemaName="visman_badge" behavior="0" />
+      <RootComponent type="1" schemaName="visman_log" behavior="0" />
+      <RootComponent type="1" schemaName="visman_setting" behavior="0" />
+
+      <!-- ============ v1.1 Tables ============ -->
+      <RootComponent type="1" schemaName="visman_blacklist" behavior="0" />
+      <RootComponent type="1" schemaName="visman_language_resource" behavior="0" />
+      <RootComponent type="1" schemaName="visman_email_otp" behavior="0" />
+
+      <!-- ============ v1.2 Tables ============ -->
+      <RootComponent type="1" schemaName="visman_face_enrollment" behavior="0" />
+      <RootComponent type="1" schemaName="visman_face_match_log" behavior="0" />
+      <RootComponent type="1" schemaName="visman_print_jobs" behavior="0" />
+      <RootComponent type="1" schemaName="visman_anomaly_rules" behavior="0" />
+      <RootComponent type="1" schemaName="visman_anomaly_alerts" behavior="0" />
+      <RootComponent type="1" schemaName="visman_metric_snapshots" behavior="0" />
+
+      <!-- ============ v2.0 Tables ============ -->
+      <RootComponent type="1" schemaName="visman_bot_session" behavior="0" />
+      <RootComponent type="1" schemaName="visman_bot_message" behavior="0" />
+      <RootComponent type="1" schemaName="visman_bot_handoff" behavior="0" />
+      <RootComponent type="1" schemaName="visman_consent" behavior="0" />
+
+      <!-- ============ Environment Variables ============ -->
+      <RootComponent type="380" schemaName="visman_TenantId" behavior="0" />
+      <RootComponent type="380" schemaName="visman_Environment" behavior="0" />
+      <RootComponent type="380" schemaName="visman_AzureOpenAIEndpoint" behavior="0" />
+      <RootComponent type="380" schemaName="visman_AzureFaceEndpoint" behavior="0" />
+      <RootComponent type="380" schemaName="visman_AzureSpeechEndpoint" behavior="0" />
+      <RootComponent type="380" schemaName="visman_AnomalyDetectorEndpoint" behavior="0" />
+      <RootComponent type="380" schemaName="visman_UniversalPrintTenant" behavior="0" />
+      <RootComponent type="380" schemaName="visman_PowerPagesUrl" behavior="0" />
+
+      <!-- ============ Connection References ============ -->
+      <RootComponent type="290" schemaName="visman_sharedoffice365" behavior="0" />
+      <RootComponent type="290" schemaName="visman_sharedteams" behavior="0" />
+      <RootComponent type="290" schemaName="visman_shareddataverse" behavior="0" />
+      <RootComponent type="290" schemaName="visman_sharedazureblob" behavior="0" />
+      <RootComponent type="290" schemaName="visman_sharedapprovals" behavior="0" />
+      <RootComponent type="290" schemaName="visman_sharedazureopenai" behavior="0" />
+
+      <!-- ============ Cloud Flows (Power Automate) ============ -->
+      <!-- v1.0 Core Flows -->
+      <RootComponent type="29" schemaName="visman_F01NotifyHostVisitorArrived" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F02GenerateQRCode" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F03VIPApproval" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F04AutoCheckout" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F05PreRegistrationApproval" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F06DailySummary" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F07ReminderVisitTomorrow" behavior="0" />
+
+      <!-- v1.1 Flows -->
+      <RootComponent type="29" schemaName="visman_F08BlacklistAlert" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F09EmailOTP" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F10PortalRegistration" behavior="0" />
+
+      <!-- v1.2 Face Recognition Flows -->
+      <RootComponent type="29" schemaName="visman_F11CreateFacePerson" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F12AddFace" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F13TrainFaceModel" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F14GenerateConsentPDF" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F15CheckLiveness" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F16IdentifyFace" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F17DeleteFacePerson" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F18AutoDeleteExpiredEnrollments" behavior="0" />
+
+      <!-- v1.2 Auto-Badge Print Flows -->
+      <RootComponent type="29" schemaName="visman_F19PrintBadge" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F20RetryFailedPrintJobs" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F21PrinterHealthMonitor" behavior="0" />
+
+      <!-- v1.2 Anomaly Detection Flows -->
+      <RootComponent type="29" schemaName="visman_F22RuleEvaluator5Min" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F23MLDetectionHourly" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F24RuleEvaluatorHourly" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F25AlertDelivery" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F26RuleEvaluatorDaily" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F27FalsePositiveFeedback" behavior="0" />
+
+      <!-- v2.0 Bot Flows -->
+      <RootComponent type="29" schemaName="visman_F28CreateVisitFromBot" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F29EmergencyDispatch" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F30BotHandoffOrchestrator" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F31WhatsAppInboundHandler" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F32BotAnalyticsCollector" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F33BotFeedbackHandler" behavior="0" />
+      <RootComponent type="29" schemaName="visman_F34BotProactiveNotify" behavior="0" />
+
+      <!-- ============ Canvas Apps ============ -->
+      <RootComponent type="300" schemaName="visman_ReceptionApp" behavior="0" />
+      <RootComponent type="300" schemaName="visman_KioskApp" behavior="0" />
+
+      <!-- ============ Security Roles ============ -->
+      <RootComponent type="20" schemaName="visman_role_admin" behavior="0" />
+      <RootComponent type="20" schemaName="visman_role_receptionist" behavior="0" />
+      <RootComponent type="20" schemaName="visman_role_host" behavior="0" />
+      <RootComponent type="20" schemaName="visman_role_security" behavior="0" />
+      <RootComponent type="20" schemaName="visman_role_manager" behavior="0" />
+    </RootComponents>
+    <MissingDependencies />
+  </SolutionManifest>
+</ImportExportXml>

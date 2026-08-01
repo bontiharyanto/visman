@@ -1,0 +1,161 @@
+# =============================================================================
+# ScreenWelcome.pa.yaml — Welcome & role-based navigation
+# =============================================================================
+# Landing screen showing user greeting and role-based quick actions.
+# =============================================================================
+
+Screens:
+  - ScreenWelcome:
+      Properties:
+        Fill: =RGBA(240, 242, 245, 1)
+        LoadingSpinner: =If(!gblAppReady, LoadingSpinner.Controls, LoadingSpinner.None)
+
+      Children:
+        - hdrHeader:
+            Control: cmpHeader@1.0.0
+            Properties:
+              X: =0
+              Y: =0
+              Width: =Parent.Width
+              Height: =80
+              Title: ="VisMan Reception"
+              ShowBackButton: =false
+              CurrentUserName: =gblCurrentUser.DisplayName
+
+        - lblGreeting:
+            Control: Label
+            Variant: TitleTextLabelVariant
+            Properties:
+              X: =40
+              Y: =120
+              Width: =Parent.Width - 80
+              Height: =60
+              Text: ="Selamat datang, " & gblCurrentUser.DisplayName & "!"
+              Font: =Font.'Open Sans'
+              FontWeight: =FontWeight.Bold
+              Size: =28
+              Color: =RGBA(1, 143, 172, 1)
+
+        - lblRole:
+            Control: Label
+            Properties:
+              X: =40
+              Y: =180
+              Width: =Parent.Width - 80
+              Height: =30
+              Text: ="Role: " & gblUserRole
+              Font: =Font.'Open Sans'
+              Size: =14
+              Color: =RGBA(96, 94, 92, 1)
+
+        - lblStatsTitle:
+            Control: Label
+            Properties:
+              X: =40
+              Y: =240
+              Text: ="Ringkasan Hari Ini"
+              FontWeight: =FontWeight.Semibold
+              Size: =20
+              Color: =RGBA(50, 49, 48, 1)
+
+        - galleryStats:
+            Control: Gallery
+            Variant: Horizontal
+            Properties:
+              X: =40
+              Y: =280
+              Width: =Parent.Width - 80
+              Height: =140
+              Items: |-
+                =Table(
+                    { icon: "👥", label: "Total Visitors", value: Text(CountRows(gblTodayVisits)) },
+                    { icon: "✅", label: "Checked-In", value: Text(CountIf(gblTodayVisits, visman_status = 'visman_status (visman_visits)'.CheckedIn)) },
+                    { icon: "⏳", label: "Pending", value: Text(CountIf(gblTodayVisits, visman_status = 'visman_status (visman_visits)'.PreRegistered)) },
+                    { icon: "🚪", label: "Checked-Out", value: Text(CountIf(gblTodayVisits, visman_status = 'visman_status (visman_visits)'.CheckedOut)) }
+                )
+              TemplateSize: =(Self.Width - 30) / 4
+              TemplatePadding: =10
+              WrapCount: =4
+              ShowScrollbar: =false
+
+            Children:
+              - lblStatIcon:
+                  Control: Label
+                  Properties:
+                    Text: =ThisItem.icon
+                    Size: =32
+                    Align: =Align.Center
+                    Y: =15
+              - lblStatValue:
+                  Control: Label
+                  Properties:
+                    Text: =ThisItem.value
+                    Size: =28
+                    FontWeight: =FontWeight.Bold
+                    Align: =Align.Center
+                    Y: =60
+                    Color: =RGBA(1, 143, 172, 1)
+              - lblStatLabel:
+                  Control: Label
+                  Properties:
+                    Text: =ThisItem.label
+                    Size: =12
+                    Align: =Align.Center
+                    Y: =100
+                    Color: =RGBA(96, 94, 92, 1)
+
+        - lblActionsTitle:
+            Control: Label
+            Properties:
+              X: =40
+              Y: =460
+              Text: ="Aksi Cepat"
+              FontWeight: =FontWeight.Semibold
+              Size: =20
+              Color: =RGBA(50, 49, 48, 1)
+
+        - galleryActions:
+            Control: Gallery
+            Variant: Horizontal
+            Properties:
+              X: =40
+              Y: =500
+              Width: =Parent.Width - 80
+              Height: =180
+              Items: |-
+                =Filter(
+                    Table(
+                        { icon: "📝", title: "Register Walk-in", target: "ScreenRegisterVisitor", showFor: ["Receptionist", "Admin"] },
+                        { icon: "📋", title: "Active Visitors", target: "ScreenActiveVisitors", showFor: ["Receptionist", "Admin", "Host", "Security"] },
+                        { icon: "🚪", title: "Check-Out", target: "ScreenCheckOut", showFor: ["Receptionist", "Admin"] },
+                        { icon: "⚙️", title: "Settings", target: "ScreenSettings", showFor: ["Admin"] }
+                    ),
+                    gblUserRole in showFor
+                )
+              TemplateSize: =180
+              TemplatePadding: =15
+              WrapCount: =4
+
+            Children:
+              - btnAction:
+                  Control: Button
+                  Properties:
+                    Width: =Parent.TemplateWidth - 20
+                    Height: =Parent.TemplateHeight - 20
+                    X: =10
+                    Y: =10
+                    Text: =ThisItem.icon & " " & ThisItem.title
+                    Fill: =RGBA(1, 143, 172, 1)
+                    Color: =RGBA(255, 255, 255, 1)
+                    Size: =16
+                    OnSelect: |
+                      =Navigate(
+                          Switch(ThisItem.target,
+                              "ScreenRegisterVisitor", ScreenRegisterVisitor,
+                              "ScreenActiveVisitors", ScreenActiveVisitors,
+                              "ScreenCheckOut", ScreenCheckOut,
+                              "ScreenSettings", ScreenSettings,
+                              ScreenWelcome
+                          ),
+                          ScreenTransition.Fade
+                      )
