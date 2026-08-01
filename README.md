@@ -6,7 +6,8 @@
 [![Power Automate](https://img.shields.io/badge/Automation-Power%20Automate-0066FF?logo=powerautomate&logoColor=white)](https://powerautomate.microsoft.com/)
 [![Dataverse](https://img.shields.io/badge/Data-Dataverse-2F2F84?logo=microsoft&logoColor=white)](https://powerplatform.microsoft.com/dataverse/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-In%20Development-yellow)]()
+[![Version](https://img.shields.io/badge/Version-v1.0-blue)](./solutions/CHANGELOG.md)
+[![Status](https://img.shields.io/badge/Status-Stable-brightgreen)]()
 
 ---
 
@@ -150,18 +151,21 @@ VisMan dibangun **100% low-code** di atas Microsoft Power Platform, memastikan w
 ```
 visman/
 ├── .cursorrules              # Panduan AI Agent untuk proyek ini
+├── LICENSE                   # MIT License
 ├── README.md                 # Dokumen utama proyek (file ini)
 ├── DATABASE_SCHEMA.md        # Rancangan skema tabel/entitas
-├── docs/                     # Dokumentasi tambahan
-│   ├── CANVAS_APP_REGISTRATION.md    # Blueprint Canvas App: Registration + Active Visitors
-│   ├── POWER_AUTOMATE_FLOWS.md       # Blueprint 7 Cloud Flows (notifikasi, QR, approval, dll)
-│   ├── CANVAS_APP_CHECKIN_KIOSK.md   # Blueprint Kiosk App: self check-in/out via QR scan
-│   ├── POWER_BI_DASHBOARD.md         # Blueprint Dashboard Power BI: 7 pages + DAX + RLS
+├── docs/                     # Dokumentasi teknis & panduan
 │   ├── ADMIN_GUIDE.md                # Panduan setup end-to-end untuk admin (8 phases)
-│   ├── ARCHITECTURE.md               # (planned) Arsitektur teknis mendalam
-│   ├── USER_GUIDE.md                 # (planned) Panduan penggunaan
+│   ├── ARCHITECTURE.md               # Arsitektur teknis, diagram, data flow, 6 ADR
+│   ├── USER_GUIDE.md                 # Panduan penggunaan untuk 5 role end-user
+│   ├── CANVAS_APP_REGISTRATION.md    # Blueprint Canvas App: Registration + Active Visitors
+│   ├── CANVAS_APP_CHECKIN_KIOSK.md   # Blueprint Kiosk App: self check-in/out via QR scan
+│   ├── POWER_AUTOMATE_FLOWS.md       # Blueprint 7 Cloud Flows (notifikasi, QR, approval, dll)
+│   ├── POWER_BI_DASHBOARD.md         # Blueprint Dashboard Power BI: 5 pages + DAX + RLS
 │   └── POWER_FX_SNIPPETS.md          # (planned) Kumpulan rumus Power Fx
-├── solutions/                # (planned) Export solution Power Platform (.zip)
+├── solutions/                # Power Platform Solution packages (.zip) + panduan
+│   ├── README.md                     # Panduan import/export solution
+│   └── CHANGELOG.md                  # Riwayat versi solution
 └── assets/                   # (planned) Mockup UI, ikon, screenshot
 ```
 
@@ -227,8 +231,10 @@ Sebelum melakukan setup VisMan, pastikan Anda memiliki:
 | **v0.3** | Power Automate: 7 flow (Notifikasi Host, Generate QR, VIP Approval, Auto Check-out, dll) — lihat [`docs/POWER_AUTOMATE_FLOWS.md`](./docs/POWER_AUTOMATE_FLOWS.md) | ✅ Selesai |
 | **v0.4** | Kiosk App: self check-in/out via QR scanner — lihat [`docs/CANVAS_APP_CHECKIN_KIOSK.md`](./docs/CANVAS_APP_CHECKIN_KIOSK.md) | ✅ Selesai |
 | **v0.5** | Dashboard Power BI (7 pages, data model, DAX, RLS) — lihat [`docs/POWER_BI_DASHBOARD.md`](./docs/POWER_BI_DASHBOARD.md) | ✅ Selesai |
-| **v1.0** | Rilis stabil: Admin Guide ([`docs/ADMIN_GUIDE.md`](./docs/ADMIN_GUIDE.md) ✅), User Guide, Architecture, LICENSE, solution `.zip` | 🟢 Dalam Pengerjaan |
-| **v1.1** | Blacklist Management, Multi-language, Pre-registration link publik | ⚪ Direncanakan |
+| **v1.0** | Rilis stabil: [Admin Guide](./docs/ADMIN_GUIDE.md) ✅, [User Guide](./docs/USER_GUIDE.md) ✅, [Architecture](./docs/ARCHITECTURE.md) ✅, [LICENSE](./LICENSE) ✅, [solutions/](./solutions/README.md) ✅ | ✅ Selesai |
+| **v1.1** | Blacklist Management, Multi-language, Pre-registration link publik ([Power Pages](https://powerpages.microsoft.com/)) | ⚪ Direncanakan |
+| **v1.2** | Face Recognition (Azure Cognitive Services), Auto-badge printing, ML anomaly detection | ⚪ Direncanakan |
+| **v2.0** | Copilot Studio bot conversational, Voice command kiosk, Native mobile app | ⚪ Direncanakan |
 
 ---
 
