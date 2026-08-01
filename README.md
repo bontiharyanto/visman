@@ -152,11 +152,13 @@ visman/
 ├── .cursorrules              # Panduan AI Agent untuk proyek ini
 ├── README.md                 # Dokumen utama proyek (file ini)
 ├── DATABASE_SCHEMA.md        # Rancangan skema tabel/entitas
-├── docs/                     # (planned) Dokumentasi tambahan
-│   ├── ARCHITECTURE.md       # (planned) Arsitektur teknis mendalam
-│   ├── USER_GUIDE.md         # (planned) Panduan penggunaan
-│   ├── ADMIN_GUIDE.md        # (planned) Panduan administrator
-│   └── POWER_FX_SNIPPETS.md  # (planned) Kumpulan rumus Power Fx
+├── docs/                     # Dokumentasi tambahan
+│   ├── CANVAS_APP_REGISTRATION.md   # Blueprint Canvas App: Registration + Active Visitors
+│   ├── ARCHITECTURE.md              # (planned) Arsitektur teknis mendalam
+│   ├── USER_GUIDE.md                # (planned) Panduan penggunaan
+│   ├── ADMIN_GUIDE.md               # (planned) Panduan administrator
+│   ├── POWER_AUTOMATE_FLOWS.md      # (planned) Blueprint flow otomatisasi
+│   └── POWER_FX_SNIPPETS.md         # (planned) Kumpulan rumus Power Fx
 ├── solutions/                # (planned) Export solution Power Platform (.zip)
 └── assets/                   # (planned) Mockup UI, ikon, screenshot
 ```
@@ -218,8 +220,8 @@ Sebelum melakukan setup VisMan, pastikan Anda memiliki:
 
 | Versi | Fitur | Status |
 |---|---|---|
-| **v0.1** | Setup repositori, README, Database Schema | 🟢 Dalam Pengerjaan |
-| **v0.2** | Canvas App: Form registrasi + list visitor aktif | ⚪ Direncanakan |
+| **v0.1** | Setup repositori, README, Database Schema | ✅ Selesai |
+| **v0.2** | Canvas App: Form registrasi + list visitor aktif — lihat [`docs/CANVAS_APP_REGISTRATION.md`](./docs/CANVAS_APP_REGISTRATION.md) | 🟢 Dalam Pengerjaan |
 | **v0.3** | Power Automate: Notifikasi Host + generate QR Code | ⚪ Direncanakan |
 | **v0.4** | Check-in / Check-out via QR scanner | ⚪ Direncanakan |
 | **v0.5** | Dashboard Power BI | ⚪ Direncanakan |
